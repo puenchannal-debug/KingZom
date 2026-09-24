@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CastleDefense
+{
+    [Serializable]
+    public class SoldierRoute
+    {
+        public string name;
+        [Tooltip("ลำดับจุดที่ทหารเดิน (เริ่มและจบที่ปราสาท)")]
+        public PathNode[] nodes;
+    }
+
+    /// จัดการทหาร: เก็บทหารในปราสาท (reserve) และส่งออกไปตามเส้นทางที่กำหนด
+    /// มีแค่ 4 เส้นทางที่อนุญาต (ห้ามวิ่งซ้าย->ขวา หรือ ขวา->ซ้าย)
+    public class SoldierManager : MonoBehaviour
+    {
+        public static SoldierManager Instance { get; private set; }
+
+        public PathNode castleNode;
+        public SoldierRoute[] routes;
+        public Soldier soldierPrefab;        // ว่างไว้ได้ จะสร้าง capsule สีฟ้าแทน
+        public int startingSoldiers = 5;
+        public float unitHeightOffset = 1f;
+
+        readonly List<Soldier> reserve = new List<Soldier>();
+        readonly List<Soldier> deployed = new List<Soldier>();
+
+        public IReadOnlyList<Soldier> Reserve => reserve;
+        public IReadOnlyList<Soldier> Deployed => deployed;
+        public event Action OnChanged;
+
+        void Awake() => Instance = this;
+
+        void Start()
+        {
+            for (int i = 0; i < startingSoldiers; i++) AddSoldier();
+        }
+
+        /// เพิ่มทหารใหม่เข้าปราสาท (ต่อยอดเป็นระบบจ้างทหารได้)
+        public Soldier AddSoldier()
+        {
+            Vector3 pos = castleNode.Position + Vector3.up * unitHeightOffset;
+            Soldier s = soldierPrefab != null ? Instantiate(soldierPrefab, pos, Quaternion.identity)
+                                              : UnitFactory.CreateSoldier(pos);
+            s.name = $"Soldier_{reserve.Count + deployed.Count + 1}";
+            s.gameObject.SetActive(false);
+            reserve.Add(s);
+            OnChanged?.Invoke();
+            return s;
+        }
+
+        /// เรียกจากปุ่ม UI: ส่งทหาร 1 คน (HP มากสุด) ไปตามเส้นทาง routeIndex
+        public void SendSoldier(int routeIndex)
+        {
+            if (Castle.Instance != null && Castle.Instance.IsGameOver) return;
+            if (routeIndex < 0 || routeIndex >= routes.Length) return;
+            if (reserve.Count == 0) { Debug.Log("ไม่มีทหารเหลือในปราสาท"); return; }
+
+            Soldier best = reserve[0];
+            foreach (var s in reserve) if (s.Health.CurrentHP > best.Health.CurrentHP) best = s;
+
+            var path = new List<Vector3>();
+            foreach (var n in routes[routeIndex].nodes)
+                if (n != null) path.Add(n.Position + Vector3.up * unitHeightOffset);
+            if (path.Count < 2) { Debug.LogError($"Route {routeIndex} ยังไม่ได้ตั้งค่า nodes"); return; }
+
+            reserve.Remove(best);
+            deployed.Add(best);
+            best.gameObject.SetActive(true);
+            best.Deploy(path);
+            OnChanged?.Invoke();
+        }
+
+        public void OnSoldierReturned(Soldier s)
+        {
+            deployed.Remove(s);
+            reserve.Add(s);
+            s.gameObject.SetActive(false);
+            OnChanged?.Invoke();
+        }
+
+        public void OnSoldierDied(Soldier s)
+        {
+            deployed.Remove(s);
+            reserve.Remove(s);
+            OnChanged?.Invoke();
+        }
+    }
+}
