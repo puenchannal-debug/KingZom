@@ -74,6 +74,10 @@ namespace CastleDefense.EditorTools
                 new SoldierRoute { name = "Right gate > Mid",   nodes = Reverse(midToRight) },
             };
 
+            // ---------- Unit prefabs (ถ้าสร้างไว้แล้ว) ----------
+            wm.zombiePrefab = UnitPrefabBuilder.LoadPrefab<Zombie>(UnitPrefabBuilder.ZombiePrefabPath);
+            sm.soldierPrefab = UnitPrefabBuilder.LoadPrefab<Soldier>(UnitPrefabBuilder.SoldierPrefabPath);
+
             // ---------- Doors ----------
             int doorCount = AddDoors();
 

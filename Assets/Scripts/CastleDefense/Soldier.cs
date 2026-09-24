@@ -10,12 +10,26 @@ namespace CastleDefense
     {
         public static readonly List<Soldier> All = new List<Soldier>();
 
-        public float moveSpeed = 3f;
-        public float attackDamage = 20f;
-        public float attackInterval = 0.8f;
-        public float attackRange = 1.5f;
+        // ค่า HP อยู่ในคอมโพเนนต์ Health (Max HP) บน object เดียวกัน
+
+        [Header("Movement")]
+        [Tooltip("ความเร็วเดิน (หน่วย/วินาที)")]
+        [Min(0)] public float moveSpeed = 4f;
+        [Tooltip("ความเร็วหันตัว (องศา/วินาที)")]
+        [Min(0)] public float turnSpeed = 720f;
+
+        [Header("Combat")]
+        [Tooltip("ดาเมจต่อการตี 1 ครั้ง")]
+        [Min(0)] public float attackDamage = 20f;
+        [Tooltip("ความเร็วโจมตี (จำนวนครั้งที่ตีต่อวินาที) ยิ่งมากยิ่งตีเร็ว")]
+        [Range(0.1f, 10f)] public float attackSpeed = 1.25f;
+        [Tooltip("ระยะตีซอมบี้")]
+        [Min(0)] public float attackRange = 3f;
         [Tooltip("ระยะมองเห็นซอมบี้ (จะเดินเข้าไปหา)")]
-        public float detectRange = 4f;
+        [Min(0)] public float detectRange = 8f;
+
+        /// เวลาระหว่างการตีแต่ละครั้ง (วินาที)
+        public float AttackCooldown => 1f / Mathf.Max(0.01f, attackSpeed);
 
         public Health Health { get; private set; }
         public bool IsDeployed { get; private set; }
@@ -59,7 +73,7 @@ namespace CastleDefense
                 Face(z.transform.position);
                 if (d.magnitude <= attackRange)
                 {
-                    if (cooldown <= 0f) { z.Health.TakeDamage(attackDamage); cooldown = attackInterval; }
+                    if (cooldown <= 0f) { z.Health.TakeDamage(attackDamage); cooldown = AttackCooldown; }
                 }
                 else transform.position += d.normalized * moveSpeed * Time.deltaTime;
                 return;
@@ -82,7 +96,8 @@ namespace CastleDefense
         void Face(Vector3 p)
         {
             Vector3 d = p - transform.position; d.y = 0f;
-            if (d.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(d);
+            if (d.sqrMagnitude < 0.001f) return;
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), turnSpeed * Time.deltaTime);
         }
 
         public static Soldier FindNearest(Vector3 pos, float range)

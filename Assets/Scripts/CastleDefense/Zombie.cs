@@ -10,12 +10,26 @@ namespace CastleDefense
     {
         public static readonly List<Zombie> All = new List<Zombie>();
 
-        public float moveSpeed = 2f;
-        public float attackDamage = 10f;
-        public float attackInterval = 1f;
-        public float attackRange = 1.5f;
+        // ค่า HP อยู่ในคอมโพเนนต์ Health (Max HP) บน object เดียวกัน
+
+        [Header("Movement")]
+        [Tooltip("ความเร็วเดิน (หน่วย/วินาที)")]
+        [Min(0)] public float moveSpeed = 2.5f;
+        [Tooltip("ความเร็วหันตัว (องศา/วินาที)")]
+        [Min(0)] public float turnSpeed = 540f;
+
+        [Header("Combat")]
+        [Tooltip("ดาเมจต่อการตี 1 ครั้ง (ใช้กับทั้งทหารและประตู)")]
+        [Min(0)] public float attackDamage = 10f;
+        [Tooltip("ความเร็วโจมตี (จำนวนครั้งที่ตีต่อวินาที) ยิ่งมากยิ่งตีเร็ว")]
+        [Range(0.1f, 10f)] public float attackSpeed = 1f;
+        [Tooltip("ระยะตีทหาร")]
+        [Min(0)] public float attackRange = 3f;
         [Tooltip("ระยะที่ซอมบี้จะหยุดตีประตู")]
-        public float doorStopDistance = 2f;
+        [Min(0)] public float doorStopDistance = 3f;
+
+        /// เวลาระหว่างการตีแต่ละครั้ง (วินาที)
+        public float AttackCooldown => 1f / Mathf.Max(0.01f, attackSpeed);
 
         public Health Health { get; private set; }
 
@@ -48,7 +62,7 @@ namespace CastleDefense
             if (s != null)
             {
                 Face(s.transform.position);
-                if (cooldown <= 0f) { s.Health.TakeDamage(attackDamage); cooldown = attackInterval; }
+                if (cooldown <= 0f) { s.Health.TakeDamage(attackDamage); cooldown = AttackCooldown; }
                 return;
             }
 
@@ -62,7 +76,7 @@ namespace CastleDefense
             if (door != null)
             {
                 Face(door.BlockPosition);
-                if (cooldown <= 0f) { door.Health.TakeDamage(attackDamage); cooldown = attackInterval; }
+                if (cooldown <= 0f) { door.Health.TakeDamage(attackDamage); cooldown = AttackCooldown; }
                 return;
             }
 
@@ -82,7 +96,8 @@ namespace CastleDefense
         void Face(Vector3 p)
         {
             Vector3 d = p - transform.position; d.y = 0f;
-            if (d.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(d);
+            if (d.sqrMagnitude < 0.001f) return;
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), turnSpeed * Time.deltaTime);
         }
 
         public static Zombie FindNearest(Vector3 pos, float range)

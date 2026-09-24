@@ -5,7 +5,8 @@ namespace CastleDefense
 {
     public class Health : MonoBehaviour
     {
-        public float maxHP = 100f;
+        [Tooltip("HP สูงสุด")]
+        [Min(1)] public float maxHP = 100f;
         [SerializeField] float currentHP = -1f;
 
         public float CurrentHP => currentHP;

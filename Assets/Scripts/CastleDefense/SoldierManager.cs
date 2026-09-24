@@ -20,9 +20,11 @@ namespace CastleDefense
 
         public PathNode castleNode;
         public SoldierRoute[] routes;
-        public Soldier soldierPrefab;        // ว่างไว้ได้ จะสร้าง capsule สีฟ้าแทน
-        public int startingSoldiers = 5;
-        public float unitHeightOffset = 1f;
+        [Tooltip("Prefab ทหาร (สร้างได้จาก Tools > Castle Defense > Create Unit Prefabs) ว่างไว้ = ใช้ capsule สีฟ้า")]
+        public Soldier soldierPrefab;
+        [Min(0)] public int startingSoldiers = 5;
+        [Tooltip("ยกตัวละครขึ้นจากพื้น (prefab ที่สร้างจากเมนูตั้งเท้าไว้ที่ 0 แล้ว)")]
+        public float unitHeightOffset = 0f;
 
         readonly List<Soldier> reserve = new List<Soldier>();
         readonly List<Soldier> deployed = new List<Soldier>();

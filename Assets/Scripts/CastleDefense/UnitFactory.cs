@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CastleDefense
 {
-    /// สร้างตัวละครชั่วคราว (capsule) ในกรณีที่ยังไม่มี prefab/โมเดล
+    /// สร้างตัวละครชั่วคราว (capsule) ในกรณีที่ยังไม่ได้ใส่ prefab
     public static class UnitFactory
     {
         public static Zombie CreateZombie(Vector3 pos)
@@ -19,15 +19,18 @@ namespace CastleDefense
             return go.AddComponent<Soldier>();
         }
 
+        // root อยู่ที่เท้า, capsule เป็นลูกยกขึ้น 1 หน่วย
         static GameObject CreateCapsule(string name, Vector3 pos, Color color)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            go.name = name;
-            go.transform.position = pos;
-            go.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
-            Object.Destroy(go.GetComponent<Collider>());
-            go.GetComponent<Renderer>().material.color = color;
-            return go;
+            var root = new GameObject(name);
+            root.transform.position = pos;
+            var vis = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            vis.transform.SetParent(root.transform, false);
+            vis.transform.localPosition = Vector3.up;
+            vis.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
+            Object.Destroy(vis.GetComponent<Collider>());
+            vis.GetComponent<Renderer>().material.color = color;
+            return root;
         }
     }
 }

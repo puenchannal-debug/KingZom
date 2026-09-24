@@ -16,8 +16,10 @@ namespace CastleDefense
         public PathNode castleNode;
 
         [Header("Zombie")]
-        public Zombie zombiePrefab;          // ว่างไว้ได้ จะสร้าง capsule สีเขียวแทน
-        public float unitHeightOffset = 1f;
+        [Tooltip("Prefab ซอมบี้ (สร้างได้จาก Tools > Castle Defense > Create Unit Prefabs) ว่างไว้ = ใช้ capsule สีเขียว")]
+        public Zombie zombiePrefab;
+        [Tooltip("ยกตัวละครขึ้นจากพื้น (prefab ที่สร้างจากเมนูตั้งเท้าไว้ที่ 0 แล้ว)")]
+        public float unitHeightOffset = 0f;
 
         [Header("Wave Formula (15 + 1n)")]
         public int baseCount = 15;
