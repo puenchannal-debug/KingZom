@@ -9,21 +9,23 @@ namespace CastleDefense
     {
         public static readonly List<Door> All = new List<Door>();
 
-        [Tooltip("จุดที่ใช้เช็คการขวางทาง (ว่าง = ใช้ตำแหน่งของ object นี้)")]
+        [Tooltip("จุดที่ใช้เช็คการขวางทาง (ว่าง = ใช้จุดกึ่งกลางของโมเดลประตู)")]
         public Transform blockPoint;
 
         public Health Health { get; private set; }
         public bool IsBroken => Health.IsDead;
-        public Vector3 BlockPosition => blockPoint ? blockPoint.position : transform.position;
+        public Vector3 BlockPosition => blockPoint ? blockPoint.position : meshCenter;
 
         Renderer[] renderers;
         Collider[] colliders;
+        Vector3 meshCenter;
 
         void Awake()
         {
             Health = GetComponent<Health>();
             renderers = GetComponentsInChildren<Renderer>();
             colliders = GetComponentsInChildren<Collider>();
+            meshCenter = MeshCenter(renderers);
             Health.OnDied += _ => SetVisible(false);
         }
 
@@ -41,6 +43,15 @@ namespace CastleDefense
         {
             foreach (var r in renderers) r.enabled = v;
             foreach (var c in colliders) c.enabled = v;
+        }
+
+        // ใช้กึ่งกลางของ mesh แทน pivot เพราะ pivot ของ Door.fbx ไม่ได้อยู่ที่ตัวประตู
+        Vector3 MeshCenter(Renderer[] rs)
+        {
+            if (rs == null || rs.Length == 0) return transform.position;
+            Bounds b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+            return b.center;
         }
 
         /// หาประตูที่ยังไม่พังซึ่งขวางอยู่ด้านหน้า
@@ -65,7 +76,8 @@ namespace CastleDefense
         void OnDrawGizmos()
         {
             Gizmos.color = Color.red;
-            Gizmos.DrawWireCube(BlockPosition, new Vector3(1.5f, 2f, 1.5f));
+            Vector3 c = blockPoint ? blockPoint.position : MeshCenter(GetComponentsInChildren<Renderer>());
+            Gizmos.DrawWireCube(c, new Vector3(2f, 3f, 2f));
         }
     }
 }

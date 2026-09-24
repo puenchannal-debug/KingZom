@@ -27,9 +27,6 @@ namespace CastleDefense
                     sb.Append("   Next wave in: ").Append(Mathf.CeilToInt(waveManager.NextWaveTimer)).Append("s");
                 sb.AppendLine();
             }
-            if (Castle.Instance != null)
-                sb.Append("Castle HP: ").Append(Mathf.CeilToInt(Castle.Instance.Health.CurrentHP))
-                  .Append("/").Append(Mathf.CeilToInt(Castle.Instance.Health.maxHP)).AppendLine();
             if (soldierManager != null)
             {
                 sb.Append("Soldiers in castle: ").Append(soldierManager.Reserve.Count).Append("  [");

@@ -15,9 +15,7 @@ namespace CastleDefense
         public float attackInterval = 1f;
         public float attackRange = 1.5f;
         [Tooltip("ระยะที่ซอมบี้จะหยุดตีประตู")]
-        public float doorStopDistance = 1.5f;
-        [Tooltip("ดาเมจที่ทำกับปราสาทเมื่อเดินถึง")]
-        public float castleDamage = 10f;
+        public float doorStopDistance = 2f;
 
         public Health Health { get; private set; }
 
@@ -76,7 +74,8 @@ namespace CastleDefense
 
         void ReachCastle()
         {
-            if (Castle.Instance != null) Castle.Instance.Health.TakeDamage(castleDamage);
+            // ซอมบี้เข้าปราสาท = จบเกม
+            if (Castle.Instance != null) Castle.Instance.GameOver();
             Destroy(gameObject);
         }
 

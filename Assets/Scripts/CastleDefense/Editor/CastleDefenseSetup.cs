@@ -10,12 +10,18 @@ using UnityEngine.UI;
 namespace CastleDefense.EditorTools
 {
     /// เมนู Tools > Castle Defense > Setup Scene
-    /// สร้าง PathNode, จุดเกิด, Manager, UI ปุ่มส่งทหาร และใส่ Door ให้ object ที่ชื่อมีคำว่า "Door"
+    /// ต้องวาง Kingdom.fbx ในซีนก่อน -> สร้าง PathNode ตรงทางเดินของแมพ, Manager, UI และใส่ Door ให้ประตู
     public static class CastleDefenseSetup
     {
         [MenuItem("Tools/Castle Defense/Setup Scene")]
         static void Setup()
         {
+            var map = MapLayout.FindMap();
+            if (map == null)
+            {
+                EditorUtility.DisplayDialog("Castle Defense", "ไม่เจอ Kingdom ในซีน\nลากโมเดล Assets/Map/Kingdom.fbx ลงซีนก่อน แล้วกดใหม่", "OK");
+                return;
+            }
             if (Object.FindFirstObjectByType<WaveManager>() != null &&
                 !EditorUtility.DisplayDialog("Castle Defense", "มี WaveManager ในซีนแล้ว สร้างใหม่อีกชุด?", "สร้าง", "ยกเลิก"))
                 return;
@@ -24,63 +30,52 @@ namespace CastleDefense.EditorTools
             var root = new GameObject("CastleDefense");
             Undo.RegisterCreatedObjectUndo(root, "root");
 
-            // ---------- Path nodes (ปรับตำแหน่งให้ตรงแมพใน Scene view) ----------
+            // ---------- Path nodes (วัดจากโมเดลแมพ) ----------
             var nodeRoot = Child(root, "PathNodes");
-            var castle      = Node(nodeRoot, "Castle",        0, -14);
-            var castleTop   = Node(nodeRoot, "CastleTopGate", 0,  -9);
-            var castleLeft  = Node(nodeRoot, "CastleLeftGate", -5, -14);
-            var castleRight = Node(nodeRoot, "CastleRightGate", 5, -14);
-            var midTop      = Node(nodeRoot, "MidTopJunction", 0,  12);
-            var topLeft     = Node(nodeRoot, "TopLeftCorner", -15, 12);
-            var topRight    = Node(nodeRoot, "TopRightCorner", 15, 12);
-            var leftMid     = Node(nodeRoot, "LeftJunction",  -15,  0);
-            var rightMid    = Node(nodeRoot, "RightJunction",  15,  0);
-            var botLeft     = Node(nodeRoot, "BottomLeftCorner", -15, -14);
-            var botRight    = Node(nodeRoot, "BottomRightCorner", 15, -14);
-            var spawnTop    = Node(nodeRoot, "Spawn_Top",   0, 20);
-            var spawnLeft   = Node(nodeRoot, "Spawn_Left", -23, 0);
-            var spawnRight  = Node(nodeRoot, "Spawn_Right", 23, 0);
-
-            castle.Link(castleTop); castleTop.Link(midTop); midTop.Link(spawnTop);
-            midTop.Link(topLeft); topLeft.Link(leftMid); leftMid.Link(botLeft); botLeft.Link(castleLeft); castleLeft.Link(castle);
-            midTop.Link(topRight); topRight.Link(rightMid); rightMid.Link(botRight); botRight.Link(castleRight); castleRight.Link(castle);
-            leftMid.Link(spawnLeft); rightMid.Link(spawnRight);
+            var n = new Dictionary<string, PathNode>();
+            foreach (var kv in MapLayout.Nodes)
+            {
+                var go = Child(nodeRoot, kv.Key);
+                go.transform.position = MapLayout.ToWorld(map, kv.Value);
+                n[kv.Key] = go.AddComponent<PathNode>();
+            }
+            // ทางกลาง
+            Link(n, "Castle", "CastleGate_Mid", "Junction_Mid", "Spawn_Mid");
+            // วนซ้าย
+            Link(n, "Castle", "CastleGate_Left", "Corner_NearLeft", "Junction_Left", "Corner_FarLeft", "Junction_Mid");
+            // วนขวา
+            Link(n, "Castle", "CastleGate_Right", "Corner_NearRight", "Junction_Right", "Corner_FarRight", "Junction_Mid");
+            // ทางแยกข้าง
+            Link(n, "Junction_Left", "Spawn_Left");
+            Link(n, "Junction_Right", "Spawn_Right");
 
             // ---------- Castle ----------
             var castleGo = Child(root, "Castle");
-            castleGo.transform.position = castle.Position;
-            castleGo.AddComponent<Health>().maxHP = 500f;
+            castleGo.transform.position = n["Castle"].Position;
             castleGo.AddComponent<Castle>();
 
             // ---------- Wave manager ----------
             var wm = Child(root, "WaveManager").AddComponent<WaveManager>();
-            wm.spawnPoints = new[] { spawnTop, spawnLeft, spawnRight };
-            wm.castleNode = castle;
+            wm.spawnPoints = new[] { n["Spawn_Mid"], n["Spawn_Left"], n["Spawn_Right"] };
+            wm.castleNode = n["Castle"];
 
             // ---------- Soldier manager (4 เส้นทางเท่านั้น) ----------
             var sm = Child(root, "SoldierManager").AddComponent<SoldierManager>();
-            sm.castleNode = castle;
-            var midToLeft  = new[] { castle, castleTop, midTop, topLeft, leftMid, botLeft, castleLeft, castle };
-            var midToRight = new[] { castle, castleTop, midTop, topRight, rightMid, botRight, castleRight, castle };
+            sm.castleNode = n["Castle"];
+            var midToLeft = Nodes(n, "Castle", "CastleGate_Mid", "Junction_Mid", "Corner_FarLeft", "Junction_Left",
+                                     "Corner_NearLeft", "CastleGate_Left", "Castle");
+            var midToRight = Nodes(n, "Castle", "CastleGate_Mid", "Junction_Mid", "Corner_FarRight", "Junction_Right",
+                                      "Corner_NearRight", "CastleGate_Right", "Castle");
             sm.routes = new[]
             {
-                new SoldierRoute { name = "Mid > Left loop",   nodes = midToLeft },
-                new SoldierRoute { name = "Mid > Right loop",  nodes = midToRight },
-                new SoldierRoute { name = "Bottom-Left > Mid", nodes = Reverse(midToLeft) },
-                new SoldierRoute { name = "Bottom-Right > Mid", nodes = Reverse(midToRight) },
+                new SoldierRoute { name = "Mid > Left loop",    nodes = midToLeft },
+                new SoldierRoute { name = "Mid > Right loop",   nodes = midToRight },
+                new SoldierRoute { name = "Left gate > Mid",    nodes = Reverse(midToLeft) },
+                new SoldierRoute { name = "Right gate > Mid",   nodes = Reverse(midToRight) },
             };
 
             // ---------- Doors ----------
-            int doorCount = 0;
-            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
-            {
-                if (!t.name.ToLower().Contains("door")) continue;
-                if (t.GetComponentInParent<Door>() != null) continue;
-                if (t.parent != null && t.parent.name.ToLower().Contains("door")) continue; // ใส่ที่ตัวบนสุดพอ
-                Undo.AddComponent<Health>(t.gameObject).maxHP = 200f;
-                Undo.AddComponent<Door>(t.gameObject);
-                doorCount++;
-            }
+            int doorCount = AddDoors();
 
             // ---------- UI ----------
             BuildUI(root, wm, sm);
@@ -88,7 +83,44 @@ namespace CastleDefense.EditorTools
             EditorSceneManager.MarkSceneDirty(root.scene);
             Selection.activeGameObject = nodeRoot;
             EditorUtility.DisplayDialog("Castle Defense",
-                $"สร้างเสร็จแล้ว\n- ใส่ Door ให้ {doorCount} object\n\nต่อไป: ลาก PathNodes (จุดเหลือง) ให้อยู่กลางทางเดินของแมพ แล้วกด Play", "OK");
+                $"สร้างเสร็จแล้ว\n- PathNode วางตามแมพ {n.Count} จุด\n- ใส่ Door ให้ {doorCount} ประตู\n\nถ้าย้ายแมพทีหลัง กด Tools > Castle Defense > Fit PathNodes To Map", "OK");
+        }
+
+        /// ใส่ Door ให้ประตูทุกบานในซีน (โมเดลจาก Door.fbx หรือชื่อมีคำว่า door)
+        [MenuItem("Tools/Castle Defense/Add Door Component To Doors")]
+        static void AddDoorsMenu()
+        {
+            int c = AddDoors();
+            EditorUtility.DisplayDialog("Castle Defense", $"ใส่ Door ให้ {c} ประตู", "OK");
+        }
+
+        static int AddDoors()
+        {
+            var targets = new HashSet<GameObject>();
+            foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+            {
+                if (mf.sharedMesh == null || !AssetDatabase.GetAssetPath(mf.sharedMesh).EndsWith(MapLayout.DoorAssetName)) continue;
+                var rootGo = PrefabUtility.GetOutermostPrefabInstanceRoot(mf.gameObject);
+                targets.Add(rootGo != null ? rootGo : mf.gameObject);
+            }
+            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            {
+                if (!t.name.ToLower().Contains("door")) continue;
+                if (t.parent != null && t.parent.name.ToLower().Contains("door")) continue;
+                targets.Add(t.gameObject);
+            }
+
+            int count = 0;
+            foreach (var go in targets)
+            {
+                if (go.GetComponentInParent<Door>() != null || go.GetComponentInChildren<Door>() != null) continue;
+                var h = go.GetComponent<Health>();
+                if (h == null) h = Undo.AddComponent<Health>(go);
+                h.maxHP = 200f;
+                Undo.AddComponent<Door>(go);
+                count++;
+            }
+            return count;
         }
 
         static void BuildUI(GameObject root, WaveManager wm, SoldierManager sm)
@@ -113,7 +145,6 @@ namespace CastleDefense.EditorTools
             var ui = canvasGo.AddComponent<GameUI>();
             ui.waveManager = wm; ui.soldierManager = sm; ui.infoText = info; ui.gameOverText = over;
 
-            // ปุ่มส่งทหาร 4 ปุ่ม
             var sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
             for (int i = 0; i < sm.routes.Length; i++)
             {
@@ -145,11 +176,16 @@ namespace CastleDefense.EditorTools
             return go;
         }
 
-        static PathNode Node(GameObject parent, string name, float x, float z)
+        static void Link(Dictionary<string, PathNode> n, params string[] chain)
         {
-            var go = Child(parent, name);
-            go.transform.position = new Vector3(x, 0, z);
-            return go.AddComponent<PathNode>();
+            for (int i = 0; i < chain.Length - 1; i++) n[chain[i]].Link(n[chain[i + 1]]);
+        }
+
+        static PathNode[] Nodes(Dictionary<string, PathNode> n, params string[] names)
+        {
+            var arr = new PathNode[names.Length];
+            for (int i = 0; i < names.Length; i++) arr[i] = n[names[i]];
+            return arr;
         }
 
         static PathNode[] Reverse(PathNode[] a)
