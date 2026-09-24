@@ -26,11 +26,23 @@ namespace CastleDefense
         [Tooltip("ยกตัวละครขึ้นจากพื้น (prefab ที่สร้างจากเมนูตั้งเท้าไว้ที่ 0 แล้ว)")]
         public float unitHeightOffset = 0f;
 
+        [Header("Auto Heal")]
+        [Tooltip("HP ที่ฟื้นต่อวินาที")]
+        [Min(0)] public float healPerSecond = 5f;
+        [Tooltip("ฟื้น HP ทุกๆ กี่วินาที (ฟื้นครั้งละ healPerSecond x ช่วงเวลา)")]
+        [Min(0.1f)] public float healTickInterval = 1f;
+        [Tooltip("ฟื้น HP ตอนอยู่ข้างนอกด้วย (ปิด = ฟื้นเฉพาะตอนพักในปราสาท)")]
+        public bool healWhileOutside = false;
+
+        float healTimer;
+
         readonly List<Soldier> reserve = new List<Soldier>();
         readonly List<Soldier> deployed = new List<Soldier>();
 
         public IReadOnlyList<Soldier> Reserve => reserve;
         public IReadOnlyList<Soldier> Deployed => deployed;
+        /// จำนวนทหารที่ตายไปแล้ว (ชุบได้)
+        public int DeadCount { get; private set; }
         public event Action OnChanged;
 
         void Awake() => Instance = this;
@@ -38,6 +50,28 @@ namespace CastleDefense
         void Start()
         {
             for (int i = 0; i < startingSoldiers; i++) AddSoldier();
+        }
+
+        void Update()
+        {
+            healTimer += Time.deltaTime;
+            if (healTimer < healTickInterval) return;
+            float amount = healPerSecond * healTimer;
+            healTimer = 0f;
+            foreach (var s in reserve) s.Health.Heal(amount);
+            if (healWhileOutside) foreach (var s in deployed) s.Health.Heal(amount);
+            if (amount > 0f) OnChanged?.Invoke();
+        }
+
+        /// ชุบทหารที่ตาย 1 คน กลับเข้าปราสาท (เรียกผ่าน Economy.UseReviveItem)
+        public Soldier ReviveSoldier(float hpPercent)
+        {
+            if (DeadCount <= 0) return null;
+            DeadCount--;
+            var s = AddSoldier();
+            s.Health.SetHP(s.Health.maxHP * hpPercent);
+            OnChanged?.Invoke();
+            return s;
         }
 
         /// เพิ่มทหารใหม่เข้าปราสาท (ต่อยอดเป็นระบบจ้างทหารได้)
@@ -85,6 +119,7 @@ namespace CastleDefense
 
         public void OnSoldierDied(Soldier s)
         {
+            DeadCount++;
             deployed.Remove(s);
             reserve.Remove(s);
             OnChanged?.Invoke();

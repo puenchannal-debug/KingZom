@@ -18,6 +18,10 @@ namespace CastleDefense
         [Tooltip("ความเร็วหันตัว (องศา/วินาที)")]
         [Min(0)] public float turnSpeed = 540f;
 
+        [Header("Reward")]
+        [Tooltip("เงินที่ได้เมื่อฆ่าซอมบี้ตัวนี้")]
+        [Min(0)] public int goldReward = 10;
+
         [Header("Combat")]
         [Tooltip("ดาเมจต่อการตี 1 ครั้ง (ใช้กับทั้งทหารและประตู)")]
         [Min(0)] public float attackDamage = 10f;
@@ -40,7 +44,11 @@ namespace CastleDefense
         void Awake()
         {
             Health = GetComponent<Health>();
-            Health.OnDied += _ => Destroy(gameObject);
+            Health.OnDied += _ =>
+            {
+                if (Economy.Instance != null) Economy.Instance.AddGold(goldReward);
+                Destroy(gameObject);
+            };
         }
 
         void OnEnable() => All.Add(this);
@@ -48,6 +56,14 @@ namespace CastleDefense
 
         public void Init(List<Vector3> worldPath)
         {
+            path = worldPath;
+            index = 0;
+        }
+
+        /// เปลี่ยนเส้นทางเดินใหม่ (ใช้กับกระดิ่งล่อ)
+        public void Reroute(List<Vector3> worldPath)
+        {
+            if (worldPath == null || worldPath.Count == 0) return;
             path = worldPath;
             index = 0;
         }

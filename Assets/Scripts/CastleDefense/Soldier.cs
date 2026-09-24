@@ -25,6 +25,10 @@ namespace CastleDefense
         [Range(0.1f, 10f)] public float attackSpeed = 1.25f;
         [Tooltip("ระยะตีซอมบี้")]
         [Min(0)] public float attackRange = 3f;
+        [Tooltip("เดินทะลุประตูได้เลยโดยไม่ต้องเปิด")]
+        public bool passThroughDoors = true;
+        [Tooltip("ระยะที่หยุดรอหน้าประตูที่ปิดอยู่ (ใช้เมื่อปิด passThroughDoors)")]
+        [Min(0)] public float doorStopDistance = 3f;
         [Tooltip("ระยะมองเห็นซอมบี้ (จะเดินเข้าไปหา)")]
         [Min(0)] public float detectRange = 8f;
 
@@ -33,6 +37,7 @@ namespace CastleDefense
 
         public Health Health { get; private set; }
         public bool IsDeployed { get; private set; }
+        public bool IsWaitingAtDoor { get; private set; }
 
         List<Vector3> route;
         int index;
@@ -75,7 +80,8 @@ namespace CastleDefense
                 {
                     if (cooldown <= 0f) { z.Health.TakeDamage(attackDamage); cooldown = AttackCooldown; }
                 }
-                else transform.position += d.normalized * moveSpeed * Time.deltaTime;
+                else if (!IsBlockedByDoor(d.normalized))
+                    transform.position += d.normalized * moveSpeed * Time.deltaTime; // ไม่ไล่ทะลุประตูที่ปิด
                 return;
             }
 
@@ -88,10 +94,18 @@ namespace CastleDefense
             }
             Vector3 target = route[index];
             Vector3 dir = target - transform.position; dir.y = 0f;
+
+            // ประตูปิดอยู่ข้างหน้า -> ยืนรอจนกว่าจะเปิด
+            if (IsBlockedByDoor(dir.normalized)) { IsWaitingAtDoor = true; return; }
+            IsWaitingAtDoor = false;
+
             float step = moveSpeed * Time.deltaTime;
             if (dir.magnitude <= step) { transform.position = new Vector3(target.x, transform.position.y, target.z); index++; }
             else { transform.position += dir.normalized * step; Face(target); }
         }
+
+        bool IsBlockedByDoor(Vector3 dir) =>
+            !passThroughDoors && Door.FindBlocking(transform.position, dir, doorStopDistance) != null;
 
         void Face(Vector3 p)
         {

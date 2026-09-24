@@ -31,12 +31,34 @@ namespace CastleDefense
         public float timeBetweenWaves = 10f;   // พักหลังเคลียร์ wave
         public float spawnInterval = 0.5f;     // ระยะห่างตัวต่อตัวในประตูเดียวกัน
 
+        [Header("Bells")]
+        [Tooltip("จำนวนครั้งที่กดกระดิ่งได้ต่อ wave (ใช้ร่วมกันทุกอัน)")]
+        [Min(0)] public int bellUsesPerWave = 2;
+
+        public static WaveManager Instance { get; private set; }
+        /// จำนวนครั้งกดกระดิ่งที่เหลือใน wave นี้ (รวมทุกอัน)
+        public int BellUsesLeft { get; private set; }
+
+        /// ใช้โควตากระดิ่ง 1 ครั้ง
+        public bool TryUseBell()
+        {
+            if (BellUsesLeft <= 0) return false;
+            BellUsesLeft--;
+            return true;
+        }
+
         public int CurrentWave { get; private set; }
         public int RemainingToSpawn { get; private set; }
         public int AliveCount => Zombie.All.Count;
         public float NextWaveTimer { get; private set; }
 
         readonly Dictionary<PathNode, List<Vector3>> pathCache = new Dictionary<PathNode, List<Vector3>>();
+
+        void Awake()
+        {
+            Instance = this;
+            BellUsesLeft = bellUsesPerWave;
+        }
 
         void Start()
         {
@@ -59,6 +81,7 @@ namespace CastleDefense
             while (true)
             {
                 CurrentWave++;
+                BellUsesLeft = bellUsesPerWave;
                 RemainingToSpawn = ZombiesForWave(CurrentWave, baseCount, perWave);
                 Debug.Log($"[WaveManager] Wave {CurrentWave}: {RemainingToSpawn} zombies");
 
