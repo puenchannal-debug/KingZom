@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CastleDefense
+{
+    public enum GameMode
+    {
+        Level1,   // 5 wave ออกแบบไว้แล้ว รอดครบ = ชนะ
+        Level2,   // 5 wave ซอมบี้เยอะขึ้น + Tank (ต้องชนะด่าน 1 ก่อน)
+        Endless,  // wave ไม่รู้จบ (สูตร 15 + n)
+    }
+
+    /// ค่าที่ต้องจำข้ามการโหลดซีนใหม่ (Restart / Menu)
+    public static class GameSession
+    {
+        /// โหมดที่เลือกจากหน้าเลือกตัวละคร
+        public static GameMode Mode = GameMode.Level1;
+        /// ทีมล่าสุดที่กด START (ใช้ตอน Restart)
+        public static List<UnitKind> LastLoadout;
+        /// true = โหลดซีนครั้งหน้าข้ามหน้าเลือกตัวละคร (Restart)
+        public static bool SkipLoadoutOnce;
+
+        const string ClearedKey = "CastleDefense_ClearedLevel";
+
+        /// ด่านสูงสุดที่ชนะแล้ว (บันทึกไว้ในเครื่อง ปิดเกมแล้วยังอยู่) 0 = ยังไม่ชนะด่านไหน
+        public static int ClearedLevel => PlayerPrefs.GetInt(ClearedKey, 0);
+
+        public static int LevelNumber(GameMode m) => m == GameMode.Level1 ? 1 : m == GameMode.Level2 ? 2 : 0;
+
+        /// เล่นด่านนี้ได้ไหม (ด่าน 2 ต้องชนะด่าน 1 ก่อน / Endless เล่นได้ตลอด)
+        /// ใน Unity Editor ปลดล็อกทุกด่านไว้ให้เทสต์ (build เว็บยังต้องชนะด่านก่อนหน้า)
+        public static bool UnlockAllForTesting => Application.isEditor;
+
+        public static bool IsModeUnlocked(GameMode m) => UnlockAllForTesting || m == GameMode.Endless || LevelNumber(m) <= ClearedLevel + 1;
+
+        /// ด่านถัดไป (ไม่มี = false)
+        public static bool TryNextLevel(GameMode m, out GameMode next)
+        {
+            next = m;
+            if (m == GameMode.Level1) { next = GameMode.Level2; return true; }
+            return false;
+        }
+
+        /// ชนะด่าน -> จำไว้
+        public static void MarkCleared(GameMode m)
+        {
+            int n = LevelNumber(m);
+            if (n > ClearedLevel) { PlayerPrefs.SetInt(ClearedKey, n); PlayerPrefs.Save(); }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            Mode = GameMode.Level1;
+            LastLoadout = null;
+            SkipLoadoutOnce = false;
+        }
+    }
+
+    /// ข้อมูล 1 wave ของด่าน
+    [Serializable]
+    public class WaveDef
+    {
+        [Tooltip("ซอมบี้ธรรมดา")]
+        [Min(0)] public int normal;
+        [Tooltip("ซอมบี้ระเบิดประตู")]
+        [Min(0)] public int bombers;
+        [Tooltip("ซอมบี้ Tank (ช้า เลือดเยอะ)")]
+        [Min(0)] public int tanks;
+        [Tooltip("ประตูเกิดที่ใช้")]
+        public bool fromMid = true;
+        public bool fromLeft;
+        public bool fromRight;
+        [Tooltip("ระยะห่างระหว่างตัวในรอบเดียวกัน (วินาที)")]
+        [Min(0.05f)] public float spawnInterval = 0.8f;
+        [Tooltip("พักระหว่างรอบปล่อย (วินาที)")]
+        [Min(0f)] public float roundDelay = 6f;
+
+        public WaveDef() { }
+
+        public WaveDef(int normal, int bombers, int tanks, bool mid, bool left, bool right, float spawnInterval, float roundDelay)
+        {
+            this.normal = normal; this.bombers = bombers; this.tanks = tanks;
+            fromMid = mid; fromLeft = left; fromRight = right;
+            this.spawnInterval = spawnInterval; this.roundDelay = roundDelay;
+        }
+
+        public int Total => normal + bombers + tanks;
+    }
+}

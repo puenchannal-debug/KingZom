@@ -4,7 +4,10 @@ using UnityEngine;
 namespace CastleDefense
 {
     /// ซอมบี้: เดินตามเส้นทางไปปราสาท
-    /// ลำดับความสำคัญ: ตีทหารที่อยู่ใกล้ > ตีประตูที่ขวาง > เดินต่อ
+    /// ลำดับความสำคัญ: รุมตีทหารที่อยู่ใกล้ > ตีประตูที่ขวาง > เดินต่อ
+    /// ซอมบี้ระเบิด (explodesOnDoor): ไม่สนทหาร เจอประตูที่ปิดอยู่ -> ระเบิดตัวเอง ประตูพังทันที
+    /// Tank: ตั้งค่าเลือด/ความเร็ว/ดาเมจจาก WaveManager ตอนเกิด
+    /// ทุกตัวถูกจำกัดให้อยู่ในทางเดิน (LaneMap) เบียดกันได้แต่ไม่ทะลุกำแพง
     [RequireComponent(typeof(Health))]
     public class Zombie : MonoBehaviour
     {
@@ -17,6 +20,14 @@ namespace CastleDefense
         [Min(0)] public float moveSpeed = 2.5f;
         [Tooltip("ความเร็วหันตัว (องศา/วินาที)")]
         [Min(0)] public float turnSpeed = 540f;
+        [Tooltip("ระยะที่นับว่าถึงจุดบนเส้นทางแล้ว")]
+        [Min(0.05f)] public float arriveRadius = 0.6f;
+
+        [Header("No Overlap")]
+        [Tooltip("ระยะกันชน: ตัวละครที่ใกล้กว่านี้จะถูกดันออก")]
+        [Min(0f)] public float separationRadius = 1.2f;
+        [Tooltip("แรงดันออก (หน่วย/วินาที)")]
+        [Min(0f)] public float separationSpeed = 3f;
 
         [Header("Reward")]
         [Tooltip("เงินที่ได้เมื่อฆ่าซอมบี้ตัวนี้")]
@@ -29,17 +40,69 @@ namespace CastleDefense
         [Range(0.1f, 10f)] public float attackSpeed = 1f;
         [Tooltip("ระยะตีทหาร")]
         [Min(0)] public float attackRange = 3f;
+        [Tooltip("ระยะมองเห็นทหาร (จะอ้อมเข้าไปรุมตี)")]
+        [Min(0)] public float soldierDetectRange = 5f;
         [Tooltip("ระยะที่ซอมบี้จะหยุดตีประตู")]
         [Min(0)] public float doorStopDistance = 3f;
+        [Tooltip("ขนาดวงแดงตอนตี")]
+        [Min(0.1f)] public float attackRingRadius = 1.4f;
+
+        [Header("Bomber")]
+        [Tooltip("ซอมบี้ระเบิด: เจอประตูที่ปิดอยู่แล้วระเบิดตัวเอง ประตูพังทันที (ไม่ได้เงิน)")]
+        public bool explodesOnDoor = false;
 
         /// เวลาระหว่างการตีแต่ละครั้ง (วินาที)
         public float AttackCooldown => 1f / Mathf.Max(0.01f, attackSpeed);
 
         public Health Health { get; private set; }
+        /// wave ที่ซอมบี้ตัวนี้เกิด (ใช้นับว่า wave ไหนเคลียร์แล้ว)
+        public int Wave { get; set; }
+
+        // ---------- Slow (ลูกธนูน้ำแข็ง) ----------
+        float slowTimer;
+        float slowFactor = 1f;
+        LineRenderer slowRing;
+        public bool IsSlowed => slowTimer > 0f;
+        /// ความเร็วเดินตอนนี้ (รวมผลโดนสโลว์)
+        public float CurrentSpeed => moveSpeed * (IsSlowed ? slowFactor : 1f);
+
+        /// โดนสโลว์: โดนซ้ำ = รีเซ็ตเวลา ไม่ช้าลงซ้อน (ใช้ค่าที่ช้าที่สุด)
+        public void ApplySlow(float factor, float duration)
+        {
+            slowFactor = IsSlowed ? Mathf.Min(slowFactor, factor) : factor;
+            slowTimer = Mathf.Max(slowTimer, duration);
+            if (slowRing == null) slowRing = BuildSlowRing();
+            slowRing.enabled = true;
+        }
+
+        LineRenderer BuildSlowRing()
+        {
+            var go = new GameObject("SlowRing");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = Vector3.up * 0.1f;
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.loop = true;
+            lr.positionCount = 24;
+            float r = 1.4f;
+            for (int i = 0; i < 24; i++)
+            {
+                float a = i * Mathf.PI * 2f / 24;
+                lr.SetPosition(i, new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r));
+            }
+            lr.widthMultiplier = 0.15f;
+            lr.sharedMaterial = Highlight.Ghost(new Color(0.5f, 0.85f, 1f, 0.9f));
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            lr.receiveShadows = false;
+            return lr;
+        }
 
         List<Vector3> path;
         int index;
         float cooldown;
+        Soldier target;
+        Component engaged;
+        bool exploded;
 
         void Awake()
         {
@@ -52,7 +115,14 @@ namespace CastleDefense
         }
 
         void OnEnable() => All.Add(this);
-        void OnDisable() => All.Remove(this);
+
+        void OnDisable()
+        {
+            All.Remove(this);
+            Engagement.Forget(this);
+            engaged = null;
+            target = null;
+        }
 
         public void Init(List<Vector3> worldPath)
         {
@@ -70,36 +140,105 @@ namespace CastleDefense
 
         void Update()
         {
-            if (Health.IsDead || path == null) return;
+            if (Health.IsDead || path == null || exploded) return;
             cooldown -= Time.deltaTime;
+            if (slowTimer > 0f)
+            {
+                slowTimer -= Time.deltaTime;
+                if (slowTimer <= 0f && slowRing != null) slowRing.enabled = false;
+            }
 
-            // 1) ทหารในระยะ -> ตี
-            Soldier s = Soldier.FindNearest(transform.position, attackRange);
+            // 1) ทหารในระยะ -> อ้อมเข้าไปรุมตี (ซอมบี้ระเบิดไม่สนทหาร)
+            Soldier s = explodesOnDoor ? null : PickTarget();
+            Engagement.SetTarget(this, ref engaged, s);
             if (s != null)
             {
-                Face(s.transform.position);
-                if (cooldown <= 0f) { s.Health.TakeDamage(attackDamage); cooldown = AttackCooldown; }
+                Fight(s);
+                Separate(Vector3.zero);
                 return;
             }
 
             if (index >= path.Count) { ReachCastle(); return; }
 
-            Vector3 target = path[index];
-            Vector3 dir = target - transform.position; dir.y = 0f;
+            Vector3 next = path[index];
+            Vector3 dir = next - transform.position; dir.y = 0f;
 
-            // 2) ประตูขวาง -> ตีประตู
+            // 2) ประตูขวาง -> ตีประตู / ระเบิด
             Door door = Door.FindBlocking(transform.position, dir.normalized, doorStopDistance);
             if (door != null)
             {
+                if (explodesOnDoor) { Explode(door); return; }
                 Face(door.BlockPosition);
-                if (cooldown <= 0f) { door.Health.TakeDamage(attackDamage); cooldown = AttackCooldown; }
+                if (cooldown <= 0f)
+                {
+                    door.Health.TakeDamage(attackDamage);
+                    cooldown = AttackCooldown;
+                    CombatVfx.AttackRing(transform.position, attackRingRadius);
+                }
+                Vector3 toDoor = door.BlockPosition - transform.position; toDoor.y = 0f;
+                Separate(toDoor.normalized); // ห้ามถูกดันทะลุประตู
                 return;
             }
 
             // 3) เดินต่อ
-            float step = moveSpeed * Time.deltaTime;
-            if (dir.magnitude <= step) { transform.position = new Vector3(target.x, transform.position.y, target.z); index++; }
-            else { transform.position += dir.normalized * step; Face(target); }
+            float step = CurrentSpeed * Time.deltaTime;
+            if (dir.magnitude <= Mathf.Max(step, arriveRadius)) index++;
+            else { transform.position += dir.normalized * step; Face(next); }
+            Separate(Vector3.zero);
+        }
+
+        /// ยึดเป้าเดิมไว้ถ้ายังอยู่ใกล้ ไม่งั้นหาทหารใกล้สุด
+        Soldier PickTarget()
+        {
+            if (target != null && target.IsDeployed && !target.Health.IsDead)
+            {
+                Vector3 d = target.transform.position - transform.position; d.y = 0f;
+                if (d.magnitude <= soldierDetectRange * 1.25f) return target;
+            }
+            target = Soldier.FindNearest(transform.position, soldierDetectRange);
+            return target;
+        }
+
+        void Fight(Soldier s)
+        {
+            Vector3 sp = s.transform.position;
+            Vector3 toTarget = sp - transform.position; toTarget.y = 0f;
+
+            // อ้อมไปตำแหน่งรุมล้อมของตัวเอง แต่ห้ามเดินทะลุประตูที่ปิดอยู่
+            Vector3 slot = Engagement.Slot(this, s, attackRange * 0.8f);
+            Vector3 toSlot = slot - transform.position; toSlot.y = 0f;
+            if (toSlot.magnitude > 0.3f && Door.FindBlocking(transform.position, toSlot.normalized, doorStopDistance) == null)
+                transform.position += toSlot.normalized * Mathf.Min(CurrentSpeed * Time.deltaTime, toSlot.magnitude);
+            Face(sp);
+
+            if (toTarget.magnitude <= attackRange && cooldown <= 0f)
+            {
+                s.Health.TakeDamage(attackDamage);
+                cooldown = AttackCooldown;
+                CombatVfx.AttackRing(transform.position, attackRingRadius);
+            }
+        }
+
+        void Explode(Door door)
+        {
+            exploded = true;
+            door.Health.TakeDamage(door.Health.CurrentHP + 1f);
+            CombatVfx.Explosion(transform.position);
+            Destroy(gameObject); // ระเบิดเอง = ไม่ได้เงิน
+        }
+
+        /// ดันออกจากตัวอื่น ถ้ามี blockedDir จะตัดแรงที่ดันไปทางนั้นทิ้ง
+        void Separate(Vector3 blockedDir)
+        {
+            if (separationRadius <= 0f || separationSpeed <= 0f) return;
+            Vector3 push = UnitSeparation.Push(transform.position, this, separationRadius);
+            if (blockedDir != Vector3.zero)
+            {
+                float into = Vector3.Dot(push, blockedDir);
+                if (into > 0f) push -= blockedDir * into;
+            }
+            transform.position += Vector3.ClampMagnitude(push, 1f) * separationSpeed * Time.deltaTime;
+            transform.position = LaneMap.Clamp(transform.position); // ห้ามหลุดออกนอกกำแพง
         }
 
         void ReachCastle()
@@ -114,6 +253,22 @@ namespace CastleDefense
             Vector3 d = p - transform.position; d.y = 0f;
             if (d.sqrMagnitude < 0.001f) return;
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), turnSpeed * Time.deltaTime);
+        }
+
+        /// ซอมบี้ที่ HP เหลือมากที่สุดในระยะ (เท่ากัน = เอาตัวที่ใกล้กว่า)
+        public static Zombie FindHighestHp(Vector3 pos, float range)
+        {
+            Zombie best = null; float bestHp = -1f, bestSq = 0f, rSq = range * range;
+            foreach (var z in All)
+            {
+                if (z.Health.IsDead) continue;
+                Vector3 d = z.transform.position - pos; d.y = 0f;
+                float sq = d.sqrMagnitude;
+                if (sq > rSq) continue;
+                float hp = z.Health.CurrentHP;
+                if (hp > bestHp + 0.01f || (Mathf.Abs(hp - bestHp) <= 0.01f && sq < bestSq)) { best = z; bestHp = hp; bestSq = sq; }
+            }
+            return best;
         }
 
         public static Zombie FindNearest(Vector3 pos, float range)

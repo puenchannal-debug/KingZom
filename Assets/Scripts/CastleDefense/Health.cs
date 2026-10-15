@@ -19,12 +19,18 @@ namespace CastleDefense
         [Tooltip("ระยะเหนือหัวโมเดล")]
         public float healthBarOffset = 0.8f;
 
+        [Header("Hit Flash")]
+        [Tooltip("กะพริบแดงตอนโดนตี")]
+        public bool flashOnHit = true;
+
         public float CurrentHP => currentHP;
         public bool IsDead => currentHP <= 0f;
         public float Percent => maxHP > 0 ? currentHP / maxHP : 0f;
 
         public event Action<Health> OnChanged;
         public event Action<Health> OnDied;
+        /// โดนดาเมจ (Health, จำนวนดาเมจ)
+        public event Action<Health, float> OnDamaged;
 
         void Awake()
         {
@@ -34,6 +40,7 @@ namespace CastleDefense
         void Start()
         {
             if (showHealthBar) HealthBar.Create(this);
+            if (flashOnHit && GetComponent<HitFlash>() == null) gameObject.AddComponent<HitFlash>();
         }
 
         public void ResetHP() => SetHP(maxHP);
@@ -48,6 +55,7 @@ namespace CastleDefense
         {
             if (IsDead || amount <= 0f) return;
             currentHP = Mathf.Max(0f, currentHP - amount);
+            OnDamaged?.Invoke(this, amount);
             OnChanged?.Invoke(this);
             if (IsDead) OnDied?.Invoke(this);
         }

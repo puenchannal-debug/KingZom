@@ -19,6 +19,10 @@ namespace CastleDefense
         public PathNode[] lureChain;
         [Tooltip("จำนวนช่วงทาง (นับจากต้น lureChain) ที่เป็นโซนล่อ ซอมบี้ในช่วงนี้จะโดนล่อ")]
         [Min(1)] public int zoneSegments = 4;
+        [Tooltip("เส้นทางล่อเพิ่ม (เช่น กระดิ่งประตูกลาง: ล่อซอมบี้ที่เดินมาตามเลนกลางด้วย) ว่างไว้ = ถ้ากระดิ่งพาไปประตูกลาง จะใช้เลนกลาง Spawn_Mid ให้อัตโนมัติ")]
+        public PathNode[] extraLureChain;
+        [Tooltip("จำนวนช่วงทางของเส้นล่อเพิ่มที่เป็นโซนล่อ")]
+        [Min(1)] public int extraZoneSegments = 1;
         [Tooltip("ความกว้างครึ่งหนึ่งของทางเดินที่นับว่าอยู่ในโซน")]
         [Min(0.5f)] public float laneHalfWidth = 4.5f;
 
@@ -47,6 +51,26 @@ namespace CastleDefense
         void Awake()
         {
             CreatePlaceholder();
+            AutoMiddleLane();
+        }
+
+        /// กระดิ่งที่พาไปประตูกลาง (CastleGate_Mid) -> ล่อซอมบี้ที่เดินมาตามเลนกลางด้วย
+        void AutoMiddleLane()
+        {
+            if (extraLureChain != null && extraLureChain.Length >= 2) return;
+            if (lureChain == null || lureChain.Length < 2) return;
+            // ประตูปลายทาง = จุดก่อนสุดท้ายของเส้นล่อ (ก่อนเข้าปราสาท)
+            var gate = lureChain[lureChain.Length - 2];
+            bool toMidGate = gate != null && gate.name == "CastleGate_Mid";
+            var end = lureChain[lureChain.Length - 1];
+            if (!toMidGate || end == null) return;
+            PathNode spawnMid = null;
+            foreach (var p in FindObjectsByType<PathNode>()) if (p.name == "Spawn_Mid") spawnMid = p;
+            if (spawnMid == null) return;
+            var path = PathNode.FindPath(spawnMid, end); // Spawn_Mid -> Junction_Mid -> CastleGate_Mid -> Castle
+            if (path.Count < 2) return;
+            extraLureChain = path.ToArray();
+            extraZoneSegments = 1; // ช่วง Spawn_Mid -> Junction_Mid (เลนกลางก่อนถึงทางแยก)
         }
 
         void Update()
@@ -86,33 +110,39 @@ namespace CastleDefense
 
         void LureZombiesInZone()
         {
-            if (lureChain == null || lureChain.Length < 2) return;
-            int segs = Mathf.Min(zoneSegments, lureChain.Length - 1);
+            LureAlong(lureChain, zoneSegments);
+            LureAlong(extraLureChain, extraZoneSegments);
+        }
+
+        void LureAlong(PathNode[] chain, int zoneSegs)
+        {
+            if (chain == null || chain.Length < 2) return;
+            int segs = Mathf.Min(zoneSegs, chain.Length - 1);
             float heightOffset = WaveManager.Instance != null ? WaveManager.Instance.unitHeightOffset : 0f;
 
             foreach (var z in Zombie.All)
             {
                 if (z == null || z.Health.IsDead || lured.Contains(z)) continue;
-                int seg = FindSegment(z.transform.position, segs);
+                int seg = FindSegment(chain, z.transform.position, segs);
                 if (seg < 0) continue;
 
-                // เส้นทางใหม่: จุดถัดไปในโซน -> ... -> ปลาย lureChain
+                // เส้นทางใหม่: จุดถัดไปในโซน -> ... -> ปลายเส้นล่อ
                 var newPath = new List<Vector3>();
-                for (int i = seg + 1; i < lureChain.Length; i++)
-                    if (lureChain[i] != null) newPath.Add(lureChain[i].Position + Vector3.up * heightOffset);
+                for (int i = seg + 1; i < chain.Length; i++)
+                    if (chain[i] != null) newPath.Add(chain[i].Position + Vector3.up * heightOffset);
                 z.Reroute(newPath);
                 lured.Add(z);
             }
         }
 
         /// อยู่บนช่วงทางไหนของโซน (-1 = ไม่อยู่ในโซน)
-        int FindSegment(Vector3 p, int segs)
+        int FindSegment(PathNode[] chain, Vector3 p, int segs)
         {
             int best = -1; float bestDist = laneHalfWidth;
             for (int i = 0; i < segs; i++)
             {
-                if (lureChain[i] == null || lureChain[i + 1] == null) continue;
-                float d = DistanceToSegmentXZ(p, lureChain[i].Position, lureChain[i + 1].Position);
+                if (chain[i] == null || chain[i + 1] == null) continue;
+                float d = DistanceToSegmentXZ(p, chain[i].Position, chain[i + 1].Position);
                 if (d <= bestDist) { bestDist = d; best = i; }
             }
             return best;

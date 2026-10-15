@@ -6,7 +6,8 @@ namespace CastleDefense
     /// ประตู
     /// - ปิด: ซอมบี้ต้องตีให้พัง / ทหารต้องรอให้เปิด
     /// - เปิด หรือ พัง: ทุกคนเดินผ่านได้
-    /// คลิกที่ประตูในฉากเพื่อเปิด/ปิด หรือใช้ไอเทมซ่อม
+    /// คลิกที่ประตูในฉากเพื่อเปิด/ปิด หรือใช้ไอเทมซ่อม (ชี้เมาส์แล้วมีขอบขาว)
+    /// - พัง: ไม่หายไป แต่เหลือจางๆ (ghostAlpha) ให้ยังเห็นว่าประตูอยู่ตรงไหน
     [RequireComponent(typeof(Health))]
     public class Door : MonoBehaviour
     {
@@ -26,6 +27,9 @@ namespace CastleDefense
         [Tooltip("คูลดาวน์หลังซ่อมเสร็จ ก่อนใช้ไอเทมซ่อมกับประตูบานนี้ได้อีก (วินาที)")]
         [Min(0)] public float repairCooldown = 10f;
 
+        [Tooltip("ความทึบของประตูตอนพัง (0.1 = 10%)")]
+        [Range(0f, 1f)] public float ghostAlpha = 0.1f;
+
         [Tooltip("จุดที่ใช้เช็คการขวางทาง (ว่าง = ใช้จุดกึ่งกลางของโมเดลประตู)")]
         public Transform blockPoint;
 
@@ -40,10 +44,15 @@ namespace CastleDefense
         public float CooldownLeft { get; private set; }
         /// ใช้ไอเทมซ่อมได้ไหม
         public bool CanRepair => !IsRepairing && CooldownLeft <= 0f && (IsBroken || Health.Percent < 1f);
+        /// อัปเกรดเป็นประตูเหล็กแล้ว (ถาวรทั้งด่าน พังแล้วซ่อมก็ยังอยู่)
+        public bool IsMetal { get; private set; }
+        /// ใช้ Metal Door ได้ไหม: ต้องไม่พัง / ไม่กำลังซ่อม / ยังไม่เคยใส่
+        public bool CanApplyMetal => !IsMetal && !IsBroken && !IsRepairing;
         public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
         public Vector3 BlockPosition => blockPoint ? blockPoint.position : meshCenter;
 
         Renderer[] renderers;
+        Material[][] originalMaterials;
         Collider[] colliders;
         Vector3 meshCenter;
         Vector3 closedPos;
@@ -61,7 +70,13 @@ namespace CastleDefense
             closedPos = transform.position;
             CreateClickArea(b);
 
-            Health.OnDied += _ => SetVisible(false);
+            originalMaterials = new Material[renderers.Length][];
+            for (int i = 0; i < renderers.Length; i++) originalMaterials[i] = renderers[i].sharedMaterials;
+            var pick = GetComponent<Pickable>();
+            if (pick == null) pick = gameObject.AddComponent<Pickable>();
+            pick.outlineWidth = 0.15f; // ประตูใหญ่ ขอบหนากว่าตัวละคร
+
+            Health.OnDied += _ => SetGhost(true);
             IsOpen = startOpen;
             openAmount = IsOpen ? 1f : 0f;
             ApplyOpenAmount();
@@ -122,22 +137,45 @@ namespace CastleDefense
             return true;
         }
 
+        /// ใส่ Metal Door: HP สูงสุด +bonus และ HP ปัจจุบัน +bonus (ใช้ได้ครั้งเดียวต่อบาน)
+        public bool ApplyMetal(float bonus)
+        {
+            if (!CanApplyMetal) return false;
+            IsMetal = true;
+            Health.maxHP += bonus;
+            Health.SetHP(Health.CurrentHP + bonus);
+            CombatVfx.Ring(BlockPosition, 0.5f, 3f, 0.6f, 0.25f, new Color(0.75f, 0.8f, 0.9f));
+            return true;
+        }
+
         void FinishBrokenRepair()
         {
             IsRepairing = false;
             RepairTimeLeft = 0f;
             Health.SetHP(Health.maxHP * pendingRepairPercent);
-            SetVisible(true);
+            SetGhost(false);
             IsOpen = false;
             openAmount = 0f;
             ApplyOpenAmount();
             CooldownLeft = repairCooldown;
         }
 
-        void SetVisible(bool v)
+        /// ประตูพัง = โปร่งใสเหลือ ghostAlpha และเดินทะลุได้ / ซ่อมเสร็จ = กลับเป็นวัสดุเดิม
+        void SetGhost(bool ghost)
         {
-            foreach (var r in renderers) r.enabled = v;
-            foreach (var c in colliders) c.enabled = v;
+            var ghostMat = Highlight.Ghost(new Color(0.9f, 0.9f, 0.9f, ghostAlpha));
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (renderers[i] == null || renderers[i] is LineRenderer) continue;
+                if (ghost)
+                {
+                    var mats = new Material[originalMaterials[i].Length];
+                    for (int k = 0; k < mats.Length; k++) mats[k] = ghostMat;
+                    renderers[i].sharedMaterials = mats;
+                }
+                else renderers[i].sharedMaterials = originalMaterials[i];
+            }
+            foreach (var c in colliders) c.enabled = !ghost;
         }
 
         // กล่องสำหรับคลิก แยกออกจากตัวประตูเพื่อให้คลิกได้แม้ประตูเปิด/พัง

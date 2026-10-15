@@ -266,7 +266,7 @@ namespace CastleDefense.EditorTools
             }
 
             // ร้านค้า (ขวาบน)
-            var shop = MakePanel(canvasGo, "ShopPanel", new Vector2(1, 1), new Vector2(-20, -20), new Vector2(360, 380), new Vector2(1, 1));
+            var shop = MakePanel(canvasGo, "ShopPanel", new Vector2(1, 1), new Vector2(-20, -20), new Vector2(360, 230), new Vector2(1, 1));
             var shopTitle = MakeText(shop, "Title", 30, TextAnchor.UpperCenter);
             shopTitle.text = "SHOP / ITEMS";
             SetRect(shopTitle.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -10), new Vector2(0, 40), new Vector2(0.5f, 1));
@@ -275,10 +275,7 @@ namespace CastleDefense.EditorTools
             ui.shopText = shopText;
             var b1 = MakeButton(shop, "Btn_BuyRepair", "Buy Repair Kit", new Vector2(0.5f, 1), new Vector2(0, -135), new Vector2(320, 65), new Vector2(0.5f, 1), out ui.buyRepairLabel);
             UnityEventTools.AddVoidPersistentListener(b1.onClick, ui.OnBuyRepairKit);
-            var b2 = MakeButton(shop, "Btn_BuyRevive", "Buy Revive", new Vector2(0.5f, 1), new Vector2(0, -210), new Vector2(320, 65), new Vector2(0.5f, 1), out ui.buyReviveLabel);
-            UnityEventTools.AddVoidPersistentListener(b2.onClick, ui.OnBuyRevive);
-            var b3 = MakeButton(shop, "Btn_UseRevive", "Use Revive (dead soldier)", new Vector2(0.5f, 1), new Vector2(0, -285), new Vector2(320, 65), new Vector2(0.5f, 1), out _);
-            UnityEventTools.AddVoidPersistentListener(b3.onClick, ui.OnUseRevive);
+            // ซื้อทหาร / นักธนู อยู่ที่แถบล่างซ้าย (UnitBar สร้างตอนรันเกม)
 
             // แผงประตู (ขวากลาง) — แสดงเมื่อคลิกประตู
             var door = MakePanel(canvasGo, "DoorPanel", new Vector2(1, 0.5f), new Vector2(-20, -80), new Vector2(360, 300), new Vector2(1, 0.5f));
