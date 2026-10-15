@@ -22,7 +22,7 @@ namespace CastleDefense.EditorTools
                 EditorUtility.DisplayDialog("Castle Defense", "ไม่เจอ Kingdom ในซีน\nลากโมเดล Assets/Map/Kingdom.fbx ลงซีนก่อน แล้วกดใหม่", "OK");
                 return;
             }
-            if (Object.FindFirstObjectByType<WaveManager>() != null &&
+            if (Object.FindAnyObjectByType<WaveManager>() != null &&
                 !EditorUtility.DisplayDialog("Castle Defense", "มี WaveManager ในซีนแล้ว สร้างใหม่อีกชุด?", "สร้าง", "ยกเลิก"))
                 return;
 
@@ -101,13 +101,13 @@ namespace CastleDefense.EditorTools
         static int AddDoors()
         {
             var targets = new HashSet<GameObject>();
-            foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+            foreach (var mf in Object.FindObjectsByType<MeshFilter>())
             {
                 if (mf.sharedMesh == null || !AssetDatabase.GetAssetPath(mf.sharedMesh).EndsWith(MapLayout.DoorAssetName)) continue;
                 var rootGo = PrefabUtility.GetOutermostPrefabInstanceRoot(mf.gameObject);
                 targets.Add(rootGo != null ? rootGo : mf.gameObject);
             }
-            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            foreach (var t in Object.FindObjectsByType<Transform>())
             {
                 if (!t.name.ToLower().Contains("door")) continue;
                 if (t.parent != null && t.parent.name.ToLower().Contains("door")) continue;
@@ -131,8 +131,8 @@ namespace CastleDefense.EditorTools
         [MenuItem("Tools/Castle Defense/Update Scene (Add New Systems + Rebuild UI)")]
         static void UpdateScene()
         {
-            var wm = Object.FindFirstObjectByType<WaveManager>();
-            var sm = Object.FindFirstObjectByType<SoldierManager>();
+            var wm = Object.FindAnyObjectByType<WaveManager>();
+            var sm = Object.FindAnyObjectByType<SoldierManager>();
             if (wm == null || sm == null)
             {
                 EditorUtility.DisplayDialog("Castle Defense", "ยังไม่มี WaveManager/SoldierManager ในซีน\nกด Setup Scene ก่อน", "OK");
@@ -142,7 +142,7 @@ namespace CastleDefense.EditorTools
             GameObject root = wm.transform.parent != null ? wm.transform.parent.gameObject : wm.gameObject;
 
             // ลบ UI เก่า
-            foreach (var old in Object.FindObjectsByType<GameUI>(FindObjectsSortMode.None))
+            foreach (var old in Object.FindObjectsByType<GameUI>())
                 Undo.DestroyObjectImmediate(old.gameObject);
 
             BuildUI(root, wm, sm, GetOrCreateEconomy(root), GetOrCreateBells(root));
@@ -168,12 +168,12 @@ namespace CastleDefense.EditorTools
         static Bell[] GetOrCreateBells(GameObject root)
         {
             var n = new Dictionary<string, PathNode>();
-            foreach (var p in Object.FindObjectsByType<PathNode>(FindObjectsSortMode.None)) n[p.name] = p;
+            foreach (var p in Object.FindObjectsByType<PathNode>()) n[p.name] = p;
             foreach (var cfg in BellConfigs)
                 foreach (var k in cfg.chain)
                     if (!n.ContainsKey(k)) { Debug.LogError($"[Castle Defense] ไม่เจอ PathNode \"{k}\" สร้างกระดิ่งไม่ได้"); return new Bell[0]; }
 
-            var existing = Object.FindObjectsByType<Bell>(FindObjectsSortMode.None);
+            var existing = Object.FindObjectsByType<Bell>();
             if (existing.Length > 0)
             {
                 System.Array.Sort(existing, (x, y) => x.transform.GetSiblingIndex().CompareTo(y.transform.GetSiblingIndex()));
@@ -215,7 +215,7 @@ namespace CastleDefense.EditorTools
 
         static Economy GetOrCreateEconomy(GameObject root)
         {
-            var eco = Object.FindFirstObjectByType<Economy>();
+            var eco = Object.FindAnyObjectByType<Economy>();
             if (eco != null) return eco;
             var go = Child(root, "Economy");
             Undo.RegisterCreatedObjectUndo(go, "Economy");
@@ -290,7 +290,7 @@ namespace CastleDefense.EditorTools
             UnityEventTools.AddVoidPersistentListener(d3.onClick, ui.OnCloseDoorPanel);
             door.SetActive(false);
 
-            if (Object.FindFirstObjectByType<EventSystem>() == null)
+            if (Object.FindAnyObjectByType<EventSystem>() == null)
             {
                 var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
                 Undo.RegisterCreatedObjectUndo(es, "EventSystem");
