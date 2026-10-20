@@ -35,13 +35,13 @@ namespace CastleDefense.EditorTools
         {
             var z = LoadPrefab<Zombie>(ZombiePrefabPath);
             var s = LoadPrefab<Soldier>(SoldierPrefabPath);
-            foreach (var wm in Object.FindObjectsByType<WaveManager>(FindObjectsSortMode.None))
+            foreach (var wm in Object.FindObjectsByType<WaveManager>())
             {
                 Undo.RecordObject(wm, "Assign zombie prefab");
                 if (z != null) { wm.zombiePrefab = z; wm.unitHeightOffset = 0f; }
                 EditorUtility.SetDirty(wm);
             }
-            foreach (var sm in Object.FindObjectsByType<SoldierManager>(FindObjectsSortMode.None))
+            foreach (var sm in Object.FindObjectsByType<SoldierManager>())
             {
                 Undo.RecordObject(sm, "Assign soldier prefab");
                 if (s != null) { sm.soldierPrefab = s; sm.unitHeightOffset = 0f; }

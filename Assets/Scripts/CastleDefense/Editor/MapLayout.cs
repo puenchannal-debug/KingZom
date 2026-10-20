@@ -34,7 +34,7 @@ namespace CastleDefense.EditorTools
         /// หา MeshFilter ของแมพในซีน (mesh ที่มาจาก Kingdom.fbx)
         public static MeshFilter FindMap()
         {
-            foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+            foreach (var mf in Object.FindObjectsByType<MeshFilter>())
             {
                 if (mf.sharedMesh == null) continue;
                 if (AssetDatabase.GetAssetPath(mf.sharedMesh).EndsWith(MapAssetName)) return mf;
@@ -60,7 +60,7 @@ namespace CastleDefense.EditorTools
             var map = FindMap();
             if (map == null) { EditorUtility.DisplayDialog("Castle Defense", "ไม่เจอ Kingdom ในซีน ลากโมเดล Kingdom.fbx ลงซีนก่อน", "OK"); return; }
             int n = 0;
-            foreach (var node in Object.FindObjectsByType<PathNode>(FindObjectsSortMode.None))
+            foreach (var node in Object.FindObjectsByType<PathNode>())
             {
                 if (!Nodes.TryGetValue(node.name, out var uv)) continue;
                 Undo.RecordObject(node.transform, "Fit PathNodes");
