@@ -23,7 +23,9 @@ namespace CastleDefense
         bool endShown;
 
         public static bool IsOpen { get; private set; }
+        public static PauseMenu Instance { get; private set; }
 
+        void Awake() => Instance = this;
         void Start() => Build();
 
         void Build()
@@ -89,16 +91,21 @@ namespace CastleDefense
             // ESC ที่ใช้ยกเลิกการวางนักธนู / ลาก Bomber ไม่นับ
             if (ArcherPlacer.IsPlacing || ArcherPlacer.ConsumedClickFrame == Time.frameCount || BomberDeploy.IsDragging || DummySkill.IsDragging) return;
 
-            if (paused) Resume();
-            else
-            {
-                paused = true;
-                title.text = "PAUSED";
-                title.color = Color.white;
-                resumeButton.SetActive(true);
-                GameSpeed.SetMenuPause(true);
-                Show(true);
-            }
+            TogglePause();
+        }
+
+        /// เปิด/ปิดเมนูหยุดเกม (ESC หรือปุ่ม Settings มุมขวาบน)
+        public void TogglePause()
+        {
+            if (overlay == null || endShown) return;
+            if (LoadoutScreen.Instance != null && !LoadoutScreen.Instance.IsConfirmed) return;
+            if (paused) { Resume(); return; }
+            paused = true;
+            title.text = "PAUSED";
+            title.color = Color.white;
+            resumeButton.SetActive(true);
+            GameSpeed.SetMenuPause(true);
+            Show(true);
         }
 
         void Show(bool on)
@@ -147,6 +154,10 @@ namespace CastleDefense
             else SceneManager.LoadScene(scene.name);
         }
 
-        void OnDestroy() => IsOpen = false;
+        void OnDestroy()
+        {
+            IsOpen = false;
+            if (Instance == this) Instance = null;
+        }
     }
 }

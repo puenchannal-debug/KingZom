@@ -58,6 +58,7 @@ namespace CastleDefense
         {
             if (built) return;
             built = true;
+            if (HudBar.Instance != null) return; // การ์ด + รายชื่อทหารย้ายไปอยู่ HudBar แล้ว
 
             IReadOnlyList<UnitKind> kinds = LoadoutScreen.Instance != null
                 ? LoadoutScreen.Instance.Selected
@@ -65,15 +66,18 @@ namespace CastleDefense
             bool hasSoldier = false, hasElite = false;
             foreach (var k in kinds) { if (k == UnitKind.Soldier) hasSoldier = true; if (k == UnitKind.Elite) hasElite = true; }
             var sm = SoldierManager.Instance;
+            // การ์ดซื้อย้ายไปอยู่ HudBar (ซ้ายล่างจอ) แล้ว -> แผงนี้เหลือแค่รายชื่อทหาร
+            bool hudCards = HudBar.Instance != null;
+            IReadOnlyList<UnitKind> cardKinds = hudCards ? (IReadOnlyList<UnitKind>)System.Array.Empty<UnitKind>() : kinds;
             // แผงเลือด: Soldier II (ขอบม่วง) อยู่หน้าสุด แล้วต่อด้วยทหารธรรมดา
             int iconCount = sm == null ? 0 : (hasSoldier ? sm.maxSoldiers : 0) + (hasElite ? sm.eliteLimit : 0);
             int rows = Mathf.CeilToInt(iconCount / (float)Cols);
 
             // การ์ดเรียง 2 คอลัมน์ (3-4 ประเภท = 2 แถว) ให้แผงไม่กว้างเกินลาน
-            int cardCols = Mathf.Min(2, Mathf.Max(1, kinds.Count));
-            int cardRows = Mathf.CeilToInt(kinds.Count / (float)cardCols);
+            int cardCols = Mathf.Min(2, Mathf.Max(1, cardKinds.Count));
+            int cardRows = Mathf.CeilToInt(cardKinds.Count / (float)cardCols);
             float cardsW = cardCols * (CardW + Gap) - Gap;
-            float cardsH = cardRows * (CardH + Gap) - Gap;
+            float cardsH = cardRows > 0 ? cardRows * (CardH + Gap) - Gap : -Gap;
             float iconsW = Cols * (IconW + IconGap) - IconGap;
             float width = Mathf.Max(cardsW, iconCount > 0 ? iconsW : 0f, 280f) + Gap * 2f;
             float height = Gap + cardsH + Gap;
@@ -87,12 +91,13 @@ namespace CastleDefense
             fit.designSize = size;
 
             float cx = (width - cardsW) * 0.5f;
-            for (int i = 0; i < kinds.Count; i++)
-                BuildCard(panel.transform, kinds[i], new Vector2(cx + (i % cardCols) * (CardW + Gap), -Gap - (i / cardCols) * (CardH + Gap)));
+            if (hudCards && iconCount == 0) panel.gameObject.SetActive(false); // ไม่มีทหารให้แสดง
+            for (int i = 0; i < cardKinds.Count; i++)
+                BuildCard(panel.transform, cardKinds[i], new Vector2(cx + (i % cardCols) * (CardW + Gap), -Gap - (i / cardCols) * (CardH + Gap)));
 
             if (iconCount > 0)
                 BuildRoster(panel.transform, (width - iconsW) * 0.5f, -(Gap + cardsH + Gap), iconCount);
-            BuildBuyCursor();
+            if (!hudCards) BuildBuyCursor();
         }
 
         /// ป้าย BUY! ที่ลอยตามเมาส์ตอนชี้การ์ด

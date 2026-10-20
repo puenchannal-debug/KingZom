@@ -28,7 +28,7 @@ namespace CastleDefense
             if (wm != null && wm.spawnPoints != null)
                 foreach (var g in wm.spawnPoints)
                     if (g != null) icons.Add(BuildIcon(g));
-            BuildCallButton();
+            if (HudBar.Instance == null) BuildCallButton(); // มีปุ่มใต้ WAVE ใน HudBar แล้ว
         }
 
         Icon BuildIcon(PathNode gate)
@@ -96,6 +96,7 @@ namespace CastleDefense
                 ic.visual.localRotation = Quaternion.Euler(0f, 0f, shake);
             }
 
+            if (callButton == null) return;
             if (callButton.activeSelf != counting) callButton.SetActive(counting);
             if (counting) callLabel.text = wm.CurrentWave == 0 ? $"START WAVE 1   +{wm.CallBonus} G" : $"SKIP TO WAVE {wm.CurrentWave + 1}   +{wm.CallBonus} G";
         }

@@ -702,13 +702,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61b718a7cf8b61541b83e613583a88c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CastleDefense.Economy
-  startingGold: 50
+  startGold: 80
+  startGoldLevel2: 100
   repairKitPrice: 30
   startingRepairKits: 1
   repairPercent: 1
-  revivePrice: 50
-  startingReviveItems: 0
-  reviveHpPercent: 0.5
+  healCommonAmount: 30
+  healRareAmount: 50
+  healCommonCost: 25
+  healRareCost: 40
+  metalDoorCost: 80
+  metalDoorBonus: 100
 --- !u!4 &147335547
 Transform:
   m_ObjectHideFlags: 0
@@ -828,7 +832,6 @@ MonoBehaviour:
   gameOverText: {fileID: 639442016}
   shopText: {fileID: 1357437190}
   buyRepairLabel: {fileID: 324563423}
-  buyReviveLabel: {fileID: 1887281823}
   bells:
   - {fileID: 1353828721}
   - {fileID: 617972439}
@@ -843,6 +846,7 @@ MonoBehaviour:
   doorTitleText: {fileID: 499878475}
   doorOpenButtonLabel: {fileID: 1103237282}
   doorRepairButtonLabel: {fileID: 562978597}
+  sendButtonInset: 4
 --- !u!114 &163796696
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1235,13 +1239,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.7933534, z: 0.60876137, w: 0}
-  m_LocalPosition: {x: 0, y: 42, z: -3.6}
+  m_LocalRotation: {x: 0, y: 0.7431448, z: -0.6691307, w: 0}
+  m_LocalPosition: {x: 0, y: 56.1, z: -2.55}
   m_LocalScale: {x: 0, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 75, y: -180, z: 0}
+  m_LocalEulerAnglesHint: {x: 84, y: 180, z: 0}
 --- !u!114 &330585547
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1393,6 +1397,7 @@ MonoBehaviour:
   openDuration: 0.5
   brokenRepairDuration: 5
   repairCooldown: 10
+  ghostAlpha: 0.1
   blockPoint: {fileID: 0}
 --- !u!114 &347937207
 MonoBehaviour:
@@ -1412,6 +1417,7 @@ MonoBehaviour:
   healthBarWidth: 3
   healthBarHeight: 0.35
   healthBarOffset: 0.8
+  flashOnHit: 1
 --- !u!1 &368769278 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 3717cf22ed0290742973a208515852f0, type: 3}
@@ -1454,6 +1460,8 @@ MonoBehaviour:
   - {fileID: 1385581452}
   - {fileID: 1095852292}
   zoneSegments: 2
+  extraLureChain: []
+  extraZoneSegments: 1
   laneHalfWidth: 4.5
   lureDuration: 3
   idleColor: {r: 0.85, g: 0.65, b: 0.1, a: 1}
@@ -1671,6 +1679,7 @@ MonoBehaviour:
   openDuration: 0.5
   brokenRepairDuration: 5
   repairCooldown: 10
+  ghostAlpha: 0.1
   blockPoint: {fileID: 0}
 --- !u!114 &414707094
 MonoBehaviour:
@@ -1690,6 +1699,7 @@ MonoBehaviour:
   healthBarWidth: 3
   healthBarHeight: 0.35
   healthBarOffset: 0.8
+  flashOnHit: 1
 --- !u!1 &421050618
 GameObject:
   m_ObjectHideFlags: 0
@@ -2083,6 +2093,7 @@ MonoBehaviour:
   openDuration: 0.5
   brokenRepairDuration: 5
   repairCooldown: 10
+  ghostAlpha: 0.1
   blockPoint: {fileID: 0}
 --- !u!114 &554138774
 MonoBehaviour:
@@ -2102,6 +2113,7 @@ MonoBehaviour:
   healthBarWidth: 3
   healthBarHeight: 0.35
   healthBarOffset: 0.8
+  flashOnHit: 1
 --- !u!1 &559058972
 GameObject:
   m_ObjectHideFlags: 0
@@ -2268,6 +2280,8 @@ MonoBehaviour:
   - {fileID: 409607947}
   - {fileID: 1095852292}
   zoneSegments: 5
+  extraLureChain: []
+  extraZoneSegments: 1
   laneHalfWidth: 4.5
   lureDuration: 3
   idleColor: {r: 0.85, g: 0.65, b: 0.1, a: 1}
@@ -3419,6 +3433,7 @@ MonoBehaviour:
   openDuration: 0.5
   brokenRepairDuration: 5
   repairCooldown: 10
+  ghostAlpha: 0.1
   blockPoint: {fileID: 0}
 --- !u!114 &1118037412
 MonoBehaviour:
@@ -3438,6 +3453,7 @@ MonoBehaviour:
   healthBarWidth: 3
   healthBarHeight: 0.35
   healthBarOffset: 0.8
+  flashOnHit: 1
 --- !u!1 &1162472353
 GameObject:
   m_ObjectHideFlags: 0
@@ -4395,6 +4411,8 @@ MonoBehaviour:
   - {fileID: 1042261832}
   - {fileID: 1095852292}
   zoneSegments: 5
+  extraLureChain: []
+  extraZoneSegments: 1
   laneHalfWidth: 4.5
   lureDuration: 3
   idleColor: {r: 0.85, g: 0.65, b: 0.1, a: 1}
@@ -4648,6 +4666,7 @@ MonoBehaviour:
   openDuration: 0.5
   brokenRepairDuration: 5
   repairCooldown: 10
+  ghostAlpha: 0.1
   blockPoint: {fileID: 0}
 --- !u!114 &1455570646
 MonoBehaviour:
@@ -4667,6 +4686,7 @@ MonoBehaviour:
   healthBarWidth: 3
   healthBarHeight: 0.35
   healthBarOffset: 0.8
+  flashOnHit: 1
 --- !u!1 &1476110649
 GameObject:
   m_ObjectHideFlags: 0
@@ -4833,12 +4853,112 @@ MonoBehaviour:
   castleNode: {fileID: 1095852292}
   zombiePrefab: {fileID: 444208607238214104, guid: 6013a97a25661aa4d9241132c276a184, type: 3}
   unitHeightOffset: 0
+  unitScale: 0.5
+  zombieHpMultiplier: 2
+  zombieDamageMultiplier: 2
+  normalGold: 6
+  bomberHP: 80
+  bomberGold: 10
+  bomberColor: {r: 1, g: 0.35, b: 0.1, a: 1}
+  tankHP: 350
+  tankHitDamage: 20
+  tankAttackRate: 0.6
+  tankMoveSpeed: 1.75
+  tankReward: 12
+  tankSize: 1.5
+  tankColor: {r: 0.25, g: 0.55, b: 1, a: 1}
+  levelOne:
+  - normal: 4
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 0
+    fromRight: 0
+    spawnInterval: 1.2
+    roundDelay: 6
+  - normal: 6
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 0
+    spawnInterval: 1.1
+    roundDelay: 6
+  - normal: 8
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    spawnInterval: 1
+    roundDelay: 6
+  - normal: 8
+    bombers: 0
+    tanks: 1
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    spawnInterval: 1
+    roundDelay: 6
+  - normal: 10
+    bombers: 0
+    tanks: 2
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    spawnInterval: 0.9
+    roundDelay: 5
+  levelTwoWaves:
+  - normal: 6
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 0
+    spawnInterval: 1
+    roundDelay: 6
+  - normal: 8
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 0
+    fromRight: 1
+    spawnInterval: 0.9
+    roundDelay: 6
+  - normal: 9
+    bombers: 1
+    tanks: 1
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    spawnInterval: 0.9
+    roundDelay: 6
+  - normal: 10
+    bombers: 1
+    tanks: 1
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    spawnInterval: 0.8
+    roundDelay: 5
+  - normal: 12
+    bombers: 2
+    tanks: 2
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    spawnInterval: 0.7
+    roundDelay: 5
+  groupSize: 4
   baseCount: 15
   perWave: 2
-  firstWaveDelay: 6
+  prepTime: 12
   timeBetweenRounds: 30
   timeBetweenWaves: 10
+  nextWaveDelay: 25
+  clearedWaveDelay: 10
   spawnInterval: 0.5
+  callBonusPerSecond: 2
   bellUsesPerWave: 2
 --- !u!4 &1550150999
 Transform:
@@ -5326,11 +5446,26 @@ MonoBehaviour:
     - {fileID: 1385581452}
     - {fileID: 1095852292}
   soldierPrefab: {fileID: 3942400351410838688, guid: ced8303582aed3d4b9d7b25204e9cc62, type: 3}
-  startingSoldiers: 10
+  startSoldierCount: 4
+  maxSoldiers: 10
+  soldierPrice: 30
+  sellRefundPercent: 0.3
+  eliteCost: 75
+  eliteLimit: 2
+  eliteHP: 200
+  eliteDamage: 35
+  eliteSize: 1.2
+  eliteColor: {r: 1, g: 0.8, b: 0.2, a: 1}
+  bomberPriceGold: 60
+  bomberLimit: 2
+  bomberHP: 60
+  bomberSlowness: 0.5
+  bomberDamageRatio: 0.5
+  bomberBlastDamage: 120
+  bomberExplodeRadius: 4
+  bomberColor: {r: 0.55, g: 0.12, b: 0.12, a: 1}
   unitHeightOffset: 0
-  healPerSecond: 5
-  healTickInterval: 1
-  healWhileOutside: 0
+  unitScale: 0.5
 --- !u!4 &1621107154
 Transform:
   m_ObjectHideFlags: 0
@@ -5881,6 +6016,7 @@ MonoBehaviour:
   openDuration: 0.5
   brokenRepairDuration: 5
   repairCooldown: 10
+  ghostAlpha: 0.1
   blockPoint: {fileID: 0}
 --- !u!114 &1908323031
 MonoBehaviour:
@@ -5900,6 +6036,7 @@ MonoBehaviour:
   healthBarWidth: 3
   healthBarHeight: 0.35
   healthBarOffset: 0.8
+  flashOnHit: 1
 --- !u!1 &1926735617
 GameObject:
   m_ObjectHideFlags: 0
@@ -6238,6 +6375,7 @@ MonoBehaviour:
   openDuration: 0.5
   brokenRepairDuration: 5
   repairCooldown: 10
+  ghostAlpha: 0.1
   blockPoint: {fileID: 0}
 --- !u!114 &1989984162
 MonoBehaviour:
@@ -6257,6 +6395,7 @@ MonoBehaviour:
   healthBarWidth: 3
   healthBarHeight: 0.35
   healthBarOffset: 0.8
+  flashOnHit: 1
 --- !u!1 &2008076859
 GameObject:
   m_ObjectHideFlags: 0
@@ -6373,6 +6512,8 @@ MonoBehaviour:
   - {fileID: 1385581452}
   - {fileID: 1095852292}
   zoneSegments: 2
+  extraLureChain: []
+  extraZoneSegments: 1
   laneHalfWidth: 4.5
   lureDuration: 3
   idleColor: {r: 0.85, g: 0.65, b: 0.1, a: 1}
@@ -6416,6 +6557,7 @@ MonoBehaviour:
   openDuration: 0.5
   brokenRepairDuration: 5
   repairCooldown: 10
+  ghostAlpha: 0.1
   blockPoint: {fileID: 0}
 --- !u!114 &2063163880
 MonoBehaviour:
@@ -6435,6 +6577,7 @@ MonoBehaviour:
   healthBarWidth: 3
   healthBarHeight: 0.35
   healthBarOffset: 0.8
+  flashOnHit: 1
 --- !u!1 &2081632628
 GameObject:
   m_ObjectHideFlags: 0

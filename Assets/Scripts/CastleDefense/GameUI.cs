@@ -46,6 +46,7 @@ namespace CastleDefense
 
         void Awake()
         {
+            if (GetComponent<HudBar>() == null) gameObject.AddComponent<HudBar>(); // HUD ล่างจอตามแบบ Figma (ต้องมาก่อน UnitBar / ShopUI)
             if (GetComponent<ArcherPlacer>() == null) gameObject.AddComponent<ArcherPlacer>();
             if (GetComponent<UnitBar>() == null) gameObject.AddComponent<UnitBar>();
             if (GetComponent<UnitPanel>() == null) gameObject.AddComponent<UnitPanel>();
@@ -68,7 +69,9 @@ namespace CastleDefense
             SetupShop();
             SetupDoorPanel();
             SetupSendButtons();
-            BuildSpeedButton();
+            // HudBar มีปุ่ม SPEED / Settings ที่มุมขวาบน + WAVE ที่มุมซ้ายบนแล้ว -> ไม่ใช้ข้อความสถานะสีขาว
+            if (HudBar.Instance != null) { if (infoText != null) infoText.gameObject.SetActive(false); }
+            else BuildSpeedButton();
             // หน้าเลือกตัวละครต้องอยู่บนสุดเสมอ
             var overlay = transform.Find("LoadoutScreen");
             if (overlay != null) overlay.SetAsLastSibling();
@@ -203,7 +206,7 @@ namespace CastleDefense
         {
             if (infoText == null) return;
             sb.Clear();
-            if (economy != null) sb.Append("Gold: ").Append(economy.Gold).AppendLine();
+            if (economy != null && HudBar.Instance == null) sb.Append("Gold: ").Append(economy.Gold).AppendLine(); // มีกล่องเงินใน HudBar แล้ว
             if (waveManager != null)
             {
                 sb.Append("Wave: ").Append(waveManager.CurrentWave);

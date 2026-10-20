@@ -4,8 +4,8 @@ using UnityEngine.UI;
 
 namespace CastleDefense
 {
-    /// รางวัลหลังผ่าน wave: สุ่มของ 2 ชิ้น (คนละประเภท) ให้เลือกฟรี 1 ชิ้น ภายใน 15 วินาที
-    /// เกมไม่หยุด / ไม่เลือกทันเวลา = แผงหายไป ไม่ได้อะไร
+    /// รางวัลหลังผ่าน wave: สุ่มของ 2 ชิ้น (คนละประเภท) ให้เลือกฟรี 1 ชิ้น
+    /// เกมหยุดทั้งหมด (wave ถัดไปไม่นับถอยหลัง) จนกว่าจะเลือก แล้วค่อยเล่นต่อ
     ///
     ///   ของ           Common (75%)   Rare (25%)
     ///   Repair Kit    x1             x2
@@ -114,10 +114,12 @@ namespace CastleDefense
                 offers[i] = new Offer { type = type, rare = rare };
                 Fill(views[i], offers[i]);
             }
-            title.text = $"WAVE {clearedWave} CLEARED!  Pick 1 free reward";
+            title.text = $"WAVE {clearedWave} CLEARED!  Pick 1 free reward to continue";
             timeLeft = choiceTime;
+            if (timerFill != null) timerFill.transform.parent.gameObject.SetActive(false); // ไม่มีจับเวลาแล้ว
             root.SetActive(true);
             root.transform.SetAsLastSibling();
+            GameSpeed.SetRewardPause(true);
         }
 
         void Fill(CardView v, Offer o)
@@ -161,17 +163,21 @@ namespace CastleDefense
                     if (Economy.Instance != null) Economy.Instance.AddMetalDoors(1);
                     break;
             }
+            Close();
+        }
+
+        void Close()
+        {
             root.SetActive(false);
+            GameSpeed.SetRewardPause(false);
         }
 
         void Update()
         {
             TrySubscribe();
             if (root == null || !root.activeSelf) return;
-            if (Castle.Instance != null && Castle.Instance.IsEnded) { root.SetActive(false); return; }
-            if (!GameSpeed.IsPaused) timeLeft -= Time.unscaledDeltaTime;
-            timerFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(timeLeft / choiceTime), 1f);
-            if (timeLeft <= 0f) root.SetActive(false); // ไม่เลือกทัน = เสียสิทธิ์
+            if (Castle.Instance != null && Castle.Instance.IsEnded) { Close(); return; }
+            // ไม่มีจับเวลา: เกมหยุดรอจนกว่าจะเลือก
         }
     }
 }

@@ -11,6 +11,7 @@ namespace CastleDefense
         static bool loadoutPause;
         static bool endPause;
         static bool menuPause;
+        static bool rewardPause;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -19,13 +20,17 @@ namespace CastleDefense
             loadoutPause = false;
             endPause = false;
             menuPause = false;
+            rewardPause = false;
         }
 
-        public static bool IsPaused => loadoutPause || endPause || menuPause;
+        public static bool IsPaused => loadoutPause || endPause || menuPause || rewardPause;
+        /// หยุดเกมระหว่างเลือกรางวัลหลังจบ wave (เลือกแล้วค่อยเล่นต่อ)
+        public static bool IsRewardPaused => rewardPause;
 
         public static void SetLoadoutPause(bool paused) { loadoutPause = paused; Apply(); }
         public static void SetEndPause(bool paused) { endPause = paused; Apply(); }
         public static void SetMenuPause(bool paused) { menuPause = paused; Apply(); }
+        public static void SetRewardPause(bool paused) { rewardPause = paused; Apply(); }
 
         /// สลับ x1 <-> x2
         public static void Toggle()

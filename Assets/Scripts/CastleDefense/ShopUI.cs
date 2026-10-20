@@ -12,8 +12,12 @@ namespace CastleDefense
     /// - ขวา SHOP: ปุ่มซื้อ (สีเทา = เงินไม่พอ)
     public class ShopUI : MonoBehaviour
     {
-        static readonly Vector2 DesignSize = new Vector2(540f, 470f);
+        static readonly Vector2 FullSize = new Vector2(540f, 470f);
         const float SkillH = 110f; // ความสูงแถบ SKILL
+        // ร้านค้า + กระเป๋าย้ายไปเป็นช่องไอเทมใน HudBar (ขวาล่างจอ) แล้ว -> ลานขวาเหลือแค่แถบ SKILL
+        static bool Compact => HudBar.Instance != null;
+        static Vector2 DesignSize => Compact ? new Vector2(FullSize.x, SkillH) : FullSize;
+        bool built;
         const float ColW = 250f, RowH = 58f, RowGap = 10f, HeaderY = -58f - SkillH;
 
         static readonly Color PanelColor = new Color(0.05f, 0.05f, 0.08f, 0.8f);
@@ -39,6 +43,8 @@ namespace CastleDefense
 
         void Build()
         {
+            // ร้านค้า/กระเป๋า -> ช่องไอเทมใน HudBar, สกิล -> ปุ่มข้างไอคอน Soldier II ในรายชื่อทหารของ HudBar
+            if (Compact) return;
             var bg = UiKit.NewImage(transform, "Shop", PanelColor, true);
             bg.rectTransform.sizeDelta = DesignSize;
             var fit = bg.gameObject.AddComponent<BlockFitter>();
@@ -49,6 +55,8 @@ namespace CastleDefense
             var top = new Vector2(0.5f, 1f);
 
             BuildSkillBar(t);
+            built = true;
+            if (Compact) return;
 
             goldText = UiKit.NewText(t, "Gold", "", 26, TextAnchor.MiddleCenter, GoldColor);
             UiKit.Place(goldText.rectTransform, top, top, new Vector2(0f, -20f - SkillH), new Vector2(DesignSize.x, 32f));
@@ -197,8 +205,9 @@ namespace CastleDefense
 
         void Update()
         {
-            if (goldText == null) return;
+            if (!built) return;
             RefreshSkills();
+            if (goldText == null) return;
             var e = Economy.Instance;
             if (e == null) return;
             goldText.text = $"Gold: {e.Gold}";
