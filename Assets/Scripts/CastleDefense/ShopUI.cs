@@ -128,7 +128,7 @@ namespace CastleDefense
             }
             if (n == 0)
             {
-                skillHint = UiKit.NewText(strip.transform, "Hint", "Bring Soldier II to unlock skills", 18, TextAnchor.MiddleCenter, new Color(0.8f, 0.8f, 0.8f));
+                skillHint = UiKit.NewText(strip.transform, "Hint", "Bring S Soldier to unlock skills", 18, TextAnchor.MiddleCenter, new Color(0.8f, 0.8f, 0.8f));
                 UiKit.Place(skillHint.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(84f, 0f), new Vector2(DesignSize.x - 110f, 30f));
             }
         }

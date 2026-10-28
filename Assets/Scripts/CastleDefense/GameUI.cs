@@ -222,7 +222,7 @@ namespace CastleDefense
             {
                 sb.Append("Soldiers  castle: ").Append(soldierManager.Reserve.Count)
                   .Append("   outside: ").Append(soldierManager.Deployed.Count)
-                  .Append("   Soldier II: ").Append(soldierManager.Ready(UnitKind.Elite))
+                  .Append("   S Soldier: ").Append(soldierManager.Ready(UnitKind.Elite))
                   .Append("   Bombers: ").Append(soldierManager.BombersReady)
                   .Append("   lost: ").Append(soldierManager.DeadCount);
             }

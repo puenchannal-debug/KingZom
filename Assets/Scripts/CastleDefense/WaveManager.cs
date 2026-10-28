@@ -21,6 +21,10 @@ namespace CastleDefense
         [Header("Zombie")]
         [Tooltip("Prefab ซอมบี้ (สร้างได้จาก Tools > Castle Defense > Create Unit Prefabs) ว่างไว้ = ใช้ capsule สีเขียว")]
         public Zombie zombiePrefab;
+        [Tooltip("Prefab ซอมบี้ Bomber (โมเดลของตัวเอง) ว่างไว้ = ใช้ prefab ซอมบี้ + ย้อมสี")]
+        public Zombie bomberZombiePrefab;
+        [Tooltip("Prefab ซอมบี้ Tank (โมเดลของตัวเอง) ว่างไว้ = ใช้ prefab ซอมบี้ + ย้อมสี")]
+        public Zombie tankZombiePrefab;
         [Tooltip("ยกตัวละครขึ้นจากพื้น (prefab ที่สร้างจากเมนูตั้งเท้าไว้ที่ 0 แล้ว)")]
         public float unitHeightOffset = 0f;
         [Tooltip("ขนาดซอมบี้ (0.5 = ครึ่งหนึ่งของ prefab)")]
@@ -333,8 +337,10 @@ namespace CastleDefense
         void SpawnZombie(PathNode gate, ZombieType type)
         {
             Vector3 pos = gate.Position + Vector3.up * unitHeightOffset;
-            Zombie z = zombiePrefab != null ? Instantiate(zombiePrefab, pos, Quaternion.identity)
-                                            : UnitFactory.CreateZombie(pos);
+            Zombie own = type == ZombieType.Bomber ? bomberZombiePrefab : type == ZombieType.Tank ? tankZombiePrefab : null;
+            Zombie prefab = own != null ? own : zombiePrefab;
+            Zombie z = prefab != null ? Instantiate(prefab, pos, Quaternion.identity)
+                                      : UnitFactory.CreateZombie(pos);
             var h = z.GetComponent<Health>();
             float size = 1f;
             switch (type)
@@ -344,7 +350,7 @@ namespace CastleDefense
                     z.explodesOnDoor = true;
                     z.goldReward = bomberGold;
                     h.maxHP = bomberHP;
-                    Tint(z, bomberColor);
+                    if (own == null) Tint(z, bomberColor);
                     size = 1.15f;
                     break;
                 case ZombieType.Tank:
@@ -354,7 +360,7 @@ namespace CastleDefense
                     z.attackDamage = tankHitDamage;
                     z.attackSpeed = tankAttackRate;
                     z.moveSpeed = tankMoveSpeed;
-                    Tint(z, tankColor);
+                    if (own == null) Tint(z, tankColor);
                     size = tankSize;
                     break;
                 default:

@@ -22,7 +22,7 @@ namespace CastleDefense
                 case UnitKind.Soldier: return "Soldier";
                 case UnitKind.Archer: return "Archer";
                 case UnitKind.Bomber: return "Bomber";
-                case UnitKind.Elite: return "Soldier II";
+                case UnitKind.Elite: return "S Soldier";
                 case UnitKind.FrostArcher: return "Frost Archer";
                 default: return k.ToString();
             }

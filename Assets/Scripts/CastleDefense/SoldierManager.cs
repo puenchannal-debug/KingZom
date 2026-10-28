@@ -26,6 +26,10 @@ namespace CastleDefense
         public SoldierRoute[] routes;
         [Tooltip("Prefab ทหาร (สร้างได้จาก Tools > Castle Defense > Create Unit Prefabs) ว่างไว้ = ใช้ capsule สีฟ้า")]
         public Soldier soldierPrefab;
+        [Tooltip("Prefab S Soldier (โมเดลของตัวเอง) ว่างไว้ = ใช้ prefab ทหาร + ย้อมสี")]
+        public Soldier elitePrefab;
+        [Tooltip("Prefab Bomber (โมเดลของตัวเอง) ว่างไว้ = ใช้ prefab ทหาร + ย้อมสี")]
+        public Soldier bomberPrefab;
 
         [Header("Soldier")]
         [Tooltip("จำนวนทหารฟรีตอนเริ่มด่าน")]
@@ -173,8 +177,10 @@ namespace CastleDefense
         Soldier AddUnit(UnitKind kind)
         {
             Vector3 pos = castleNode.Position + Vector3.up * unitHeightOffset;
-            Soldier s = soldierPrefab != null ? Instantiate(soldierPrefab, pos, Quaternion.identity)
-                                              : UnitFactory.CreateSoldier(pos);
+            Soldier own = kind == UnitKind.Elite ? elitePrefab : kind == UnitKind.Bomber ? bomberPrefab : null;
+            Soldier prefab = own != null ? own : soldierPrefab;
+            Soldier s = prefab != null ? Instantiate(prefab, pos, Quaternion.identity)
+                                       : UnitFactory.CreateSoldier(pos);
             var h = s.GetComponent<Health>();
             s.kind = kind;
             int id = nextId.TryGetValue(kind, out int n) ? n : 1;
@@ -190,13 +196,13 @@ namespace CastleDefense
                     s.explodeDamage = bomberBlastDamage;
                     s.explodeRadius = bomberExplodeRadius;
                     h.maxHP = bomberHP;
-                    Tint(s, bomberColor);
+                    if (own == null) Tint(s, bomberColor);
                     break;
                 case UnitKind.Elite:
-                    s.name = $"Soldier II_{id}";
+                    s.name = $"S Soldier_{id}";
                     s.attackDamage = eliteDamage;
                     h.maxHP = eliteHP;
-                    Tint(s, eliteColor);
+                    if (own == null) Tint(s, eliteColor);
                     size = eliteSize;
                     break;
                 default:
