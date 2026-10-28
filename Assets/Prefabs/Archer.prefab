@@ -30,7 +30,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 9151676891720479598}
+  - {fileID: 523327063849744549}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &888933623154194357
@@ -69,7 +69,7 @@ MonoBehaviour:
   turnSpeed: 720
   shootHeight: 1.5
   attackRingRadius: 1.2
---- !u!1001 &8686301118035858565
+--- !u!1001 &56719734869188430
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -126,8 +126,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 327e809df2dad3d469d3d9b157e9261a, type: 3}
---- !u!4 &9151676891720479598 stripped
+--- !u!4 &523327063849744549 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 327e809df2dad3d469d3d9b157e9261a, type: 3}
-  m_PrefabInstance: {fileID: 8686301118035858565}
+  m_PrefabInstance: {fileID: 56719734869188430}
   m_PrefabAsset: {fileID: 0}

@@ -31,7 +31,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2217730253253852153}
+  - {fileID: 2479495878899393580}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &342070537386617466
@@ -78,7 +78,7 @@ MonoBehaviour:
   doorStopDistance: 3
   attackRingRadius: 1.4
   explodesOnDoor: 0
---- !u!1001 &1822916161380572178
+--- !u!1001 &2729824726287025095
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -135,8 +135,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 507c51c6b5486ec40bc19cfa934a1541, type: 3}
---- !u!4 &2217730253253852153 stripped
+--- !u!4 &2479495878899393580 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 507c51c6b5486ec40bc19cfa934a1541, type: 3}
-  m_PrefabInstance: {fileID: 1822916161380572178}
+  m_PrefabInstance: {fileID: 2729824726287025095}
   m_PrefabAsset: {fileID: 0}

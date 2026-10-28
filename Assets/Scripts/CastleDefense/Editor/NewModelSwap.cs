@@ -40,6 +40,7 @@ namespace CastleDefense.EditorTools
         {
             AssetDatabase.Refresh();
             ConfigureImporters();
+            MakeMaterialsDoubleSided();
             var grass = MakeGroundMaterial("Ground_Grass", $"{Root}/Textures/Grass_Albedo.png");
             var gravel = MakeGroundMaterial("Ground_Gravel", $"{Root}/Textures/Gravel_Albedo.png");
             RemapMaterial($"{Root}/Environment/Ground.fbx", "Ground_Grass", grass);
@@ -119,6 +120,60 @@ namespace CastleDefense.EditorTools
                 mi.importLights = false;
                 if (changed) mi.SaveAndReimport();
             }
+        }
+
+        /// face ที่ normal กลับด้านจะไม่หาย: ดึง material ออกจาก FBX เป็นไฟล์ .mat แล้วตั้ง Render Face = Both
+        [MenuItem("Tools/Castle Defense/Make New Models Double-Sided")]
+        public static void MakeMaterialsDoubleSided()
+        {
+            string dir = $"{Root}/Materials";
+            if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder(Root, "Materials");
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { Root }))
+            {
+                string fbx = AssetDatabase.GUIDToAssetPath(guid);
+                if (!(AssetImporter.GetAtPath(fbx) is ModelImporter mi)) continue;
+                var remaps = mi.GetExternalObjectMap();
+                bool changed = false;
+                foreach (var sub in AssetDatabase.LoadAllAssetsAtPath(fbx))
+                {
+                    if (!(sub is Material embedded)) continue;
+                    var id = new AssetImporter.SourceAssetIdentifier(typeof(Material), embedded.name);
+                    if (remaps.ContainsKey(id)) continue; // ใช้ .mat อยู่แล้ว (เช่นพื้นหญ้า/กรวด)
+                    string safe = string.Join("_", embedded.name.Split(Path.GetInvalidFileNameChars()));
+                    string path = $"{dir}/{safe}.mat";
+                    var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                    if (mat == null)
+                    {
+                        mat = new Material(embedded);
+                        if (lit != null && mat.shader != lit)
+                        {
+                            Color c = embedded.HasProperty("_BaseColor") ? embedded.GetColor("_BaseColor") : embedded.color;
+                            Texture t = embedded.HasProperty("_BaseMap") ? embedded.GetTexture("_BaseMap") : embedded.mainTexture;
+                            mat.shader = lit;
+                            mat.SetColor("_BaseColor", c);
+                            if (t != null) mat.SetTexture("_BaseMap", t);
+                        }
+                        AssetDatabase.CreateAsset(mat, path);
+                    }
+                    mi.AddRemap(id, mat);
+                    changed = true;
+                }
+                if (changed) mi.SaveAndReimport();
+            }
+
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { dir }))
+            {
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (mat == null) continue;
+                if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);          // 0 = Both (Off), 2 = Front
+                if (mat.HasProperty("_CullMode")) mat.SetFloat("_CullMode", 0f);
+                mat.doubleSidedGI = true;
+                EditorUtility.SetDirty(mat);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[NewModels] ตั้ง material ของโมเดลใหม่เป็น Render Face = Both แล้ว");
         }
 
         static Material MakeGroundMaterial(string name, string texPath)
