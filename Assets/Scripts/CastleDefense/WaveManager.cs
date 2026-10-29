@@ -73,7 +73,7 @@ namespace CastleDefense
         public float timeBetweenRounds = 6f;   // Endless: ระหว่างรอบเกิดใน wave เดียวกัน
         public float timeBetweenWaves = 10f;   // (ไม่ใช้แล้ว)
         [Tooltip("ปล่อยซอมบี้ของ wave ครบแล้ว นับถอยหลังกี่วิก่อน wave ถัดไปมา (ซอมบี้เก่ายังไม่ตายก็มา)")]
-        public float nextWaveDelay = 25f;
+        public float nextWaveDelay = 40f;
         [Tooltip("ถ้าซอมบี้ตายหมดก่อน เวลาที่เหลือจะลดลงมาไม่เกินเท่านี้")]
         public float clearedWaveDelay = 10f;
         public float spawnInterval = 0.5f;     // Endless: ระยะห่างตัวต่อตัวในประตูเดียวกัน

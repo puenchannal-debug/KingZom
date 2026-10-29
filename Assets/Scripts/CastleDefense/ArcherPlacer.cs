@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace CastleDefense
 {
     /// วางนักธนูบนกำแพงชั้นใน (กำแพงรอบบล็อกด้านในทั้ง 2 ฝั่ง วางได้ตลอดแนว)
-    /// กดการ์ด Archer -> เลื่อนเมาส์ไปที่กำแพง (เขียว = วางได้, แดง = วางไม่ได้) -> คลิกซ้ายวาง / คลิกขวาหรือ Esc ยกเลิก
+    /// ซื้อด้วยปุ่ม + BUY (เข้าคลัง) -> กดการ์ด Archer -> เลื่อนเมาส์ไปที่กำแพง (เขียว = วางได้, แดง = วางไม่ได้) -> คลิกซ้ายวาง / คลิกขวาหรือ Esc ยกเลิก
     /// ตำแหน่งกำแพงคำนวณจาก PathNode อัตโนมัติ ถ้าไม่ตรงแมพให้ปรับ wallInset / wallHeight
     public class ArcherPlacer : MonoBehaviour
     {
@@ -64,6 +64,23 @@ namespace CastleDefense
             return n;
         }
         public int Max(UnitKind k) => k == UnitKind.FrostArcher ? maxFrost : maxArchers;
+
+        // ---------- คลัง (ซื้อไว้แล้ว ยังไม่ได้วาง) ----------
+        readonly Dictionary<UnitKind, int> stock = new Dictionary<UnitKind, int>();
+        /// ซื้อแล้วแต่ยังไม่ได้วาง
+        public int Stock(UnitKind k) => stock.TryGetValue(k, out int n) ? n : 0;
+        /// วางแล้ว + อยู่ในคลัง (ใช้เทียบกับจำนวนสูงสุด)
+        public int Total(UnitKind k) => Count(k) + Stock(k);
+
+        /// ปุ่ม + BUY: ซื้อเข้าคลัง (ยังไม่วาง)
+        public bool Buy(UnitKind k)
+        {
+            if (Castle.Instance != null && Castle.Instance.IsEnded) return false;
+            if (Total(k) >= Max(k)) { Debug.Log($"{UnitCatalog.Name(k)} เต็มแล้ว"); return false; }
+            if (Economy.Instance == null || !Economy.Instance.TrySpend(Price(k))) { Debug.Log($"เงินไม่พอซื้อ {UnitCatalog.Name(k)}"); return false; }
+            stock[k] = Stock(k) + 1;
+            return true;
+        }
         public int Price(UnitKind k) => k == UnitKind.FrostArcher ? frostPrice : archerPrice;
         /// ประเภทที่กำลังวางอยู่
         public UnitKind PlacingKind { get; private set; } = UnitKind.Archer;
@@ -168,8 +185,7 @@ namespace CastleDefense
             if (placing && kind == PlacingKind) { Cancel(); return; }
             if (placing) Cancel();
             if (Castle.Instance != null && Castle.Instance.IsEnded) return;
-            if (Count(kind) >= Max(kind)) { Debug.Log($"{UnitCatalog.Name(kind)} เต็มแล้ว"); return; }
-            if (Economy.Instance == null || !Economy.Instance.CanAfford(Price(kind))) { Debug.Log($"เงินไม่พอซื้อ {UnitCatalog.Name(kind)}"); return; }
+            if (Stock(kind) <= 0) { Debug.Log($"ยังไม่มี {UnitCatalog.Name(kind)} ในคลัง กด + BUY ก่อน"); return; }
             PlacingKind = kind;
             if (wallRects.Count == 0 && !BuildWalls()) return;
             placing = true;
@@ -225,14 +241,15 @@ namespace CastleDefense
                 Vector3 d = a.transform.position - q; d.y = 0f;
                 if (d.magnitude < minSpacing) return false;
             }
-            return Count(PlacingKind) < Max(PlacingKind) && Economy.Instance != null && Economy.Instance.CanAfford(Price(PlacingKind));
+            return Stock(PlacingKind) > 0;
         }
 
         void Place(Vector3 spot)
         {
             var kind = PlacingKind;
-            int price = Price(kind);
-            if (!Economy.Instance.TrySpend(price)) { Cancel(); return; }
+            int price = Price(kind); // จ่ายไปแล้วตอนซื้อเข้าคลัง
+            if (Stock(kind) <= 0) { Cancel(); return; }
+            stock[kind] = Stock(kind) - 1;
             Archer a = archerPrefab != null ? Instantiate(archerPrefab, spot, Quaternion.identity)
                                             : UnitFactory.CreateArcher(spot, kind);
             a.name = $"{UnitCatalog.Name(kind)}_{Count(kind) + 1}";

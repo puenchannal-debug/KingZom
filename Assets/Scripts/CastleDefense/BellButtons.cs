@@ -12,9 +12,11 @@ namespace CastleDefense
     public class BellButtons : MonoBehaviour
     {
         [Tooltip("ขนาดรูปกระดิ่งบนจอ")]
-        public float iconSize = 76f;
+        public float iconSize = 56f;
         [Tooltip("ลอยเหนือกระดิ่งกี่หน่วย")]
         public float heightAboveBell = 2.5f;
+        [Tooltip("ขยับไอคอนจากกระดิ่งเข้าไปทางปราสาทกี่หน่วย (ไปอยู่บนหลังคา ไม่บังประตูด้านใน)")]
+        public float insetToCastle = 4f;
 
         static readonly Color ZoneColor = new Color(1f, 0.55f, 0.1f, 0.35f);
         static readonly Color RingingZoneColor = new Color(1f, 0.85f, 0.2f, 0.45f);
@@ -41,10 +43,21 @@ namespace CastleDefense
         Item Build(Bell bell, Sprite bellSprite, Sprite outlineSprite)
         {
             var root = UiKit.NewRect(transform, "BellIcon_" + bell.displayName);
-            root.sizeDelta = new Vector2(iconSize, iconSize + 26f);
+            root.sizeDelta = new Vector2(iconSize, iconSize + 22f);
             var follow = root.gameObject.AddComponent<WorldFollower>();
-            follow.target = bell.transform;
-            follow.worldOffset = Vector3.up * (bell.visualHeight + heightAboveBell);
+            // ไม่ลอยทับประตู: เลื่อนเข้าไปทางกลางปราสาท ให้อยู่บนหลังคาข้างประตู (ประตูคลิกซ่อมได้)
+            Vector3 castle = CastlePoint();
+            Vector3 inward = castle - bell.transform.position; inward.y = 0f;
+            if (inward.sqrMagnitude > 0.01f)
+            {
+                follow.worldPoint = bell.transform.position + inward.normalized * Mathf.Min(insetToCastle, inward.magnitude * 0.5f);
+                follow.worldOffset = Vector3.up * bell.visualHeight;
+            }
+            else
+            {
+                follow.target = bell.transform;
+                follow.worldOffset = Vector3.up * (bell.visualHeight + heightAboveBell);
+            }
 
             var outline = UiKit.NewImage(root, "Outline", Color.white);
             outline.sprite = outlineSprite;
@@ -59,8 +72,8 @@ namespace CastleDefense
             btn.onClick.AddListener(() => bell.Ring());
             var hover = icon.gameObject.AddComponent<HoverFlag>();
 
-            var label = UiKit.NewText(root, "Uses", "", 20, TextAnchor.MiddleCenter, Color.white);
-            UiKit.Place(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(160f, 26f));
+            var label = UiKit.NewText(root, "Uses", "", 16, TextAnchor.MiddleCenter, Color.white);
+            UiKit.Place(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(160f, 22f));
             label.gameObject.AddComponent<Shadow>().effectColor = Color.black;
 
             var item = new Item { bell = bell, hover = hover, outline = outline, icon = icon, label = label };
@@ -69,6 +82,15 @@ namespace CastleDefense
             if (z1 != null) item.zones.Add(z1);
             if (z2 != null) item.zones.Add(z2);
             return item;
+        }
+
+        static Vector3 CastlePoint()
+        {
+            var sm = SoldierManager.Instance;
+            if (sm != null && sm.castleNode != null) return sm.castleNode.Position;
+            var wm = WaveManager.Instance;
+            if (wm != null && wm.castleNode != null) return wm.castleNode.Position;
+            return Castle.Instance != null ? Castle.Instance.transform.position : Vector3.zero;
         }
 
         /// แถบพื้นที่ล่อ: ช่วงแรกของ lureChain จำนวน zoneSegments ช่วง กว้างเท่าโซนจริง

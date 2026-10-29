@@ -32,7 +32,7 @@ namespace CastleDefense
         {
             var bg = UiStyle.Panel(transform, "UnitPanel");
             root = bg.gameObject;
-            float topY = HudBar.Instance != null ? -96f : -20f;
+            float topY = HudBar.Instance != null ? -150f : -20f; // ใต้ปุ่ม SPEED / Settings (เว้นช่องไว้ไม่ให้ชิด)
             UiKit.Place(bg.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, topY), DesignSize);
 
             var t = bg.transform;

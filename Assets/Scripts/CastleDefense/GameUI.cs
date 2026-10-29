@@ -51,6 +51,7 @@ namespace CastleDefense
             if (GetComponent<UnitBar>() == null) gameObject.AddComponent<UnitBar>();
             if (GetComponent<UnitPanel>() == null) gameObject.AddComponent<UnitPanel>();
             if (GetComponent<BomberDeploy>() == null) gameObject.AddComponent<BomberDeploy>();
+            if (GetComponent<SendRoutes>() == null) gameObject.AddComponent<SendRoutes>(); // กดการ์ด -> กดทาง = ส่งตัวออก
             if (GetComponent<DummySkill>() == null) gameObject.AddComponent<DummySkill>();
             if (GetComponent<ShopUI>() == null) gameObject.AddComponent<ShopUI>();
             if (GetComponent<DoorPanelUI>() == null) gameObject.AddComponent<DoorPanelUI>();

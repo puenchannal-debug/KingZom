@@ -5,10 +5,11 @@ using UnityEngine.UI;
 
 namespace CastleDefense
 {
-    /// หน้าเลือกด่าน + เลือกตัวละครก่อนเริ่ม (แบบ Plants vs. Zombies)
-    /// - เลือกโหมด: LEVEL 1 (5 wave) หรือ ENDLESS
-    /// - พาไปได้สูงสุด maxSlots ประเภท (4) เลือกได้เฉพาะ availableKinds ช่องที่เหลือแสดงเป็น LOCKED
+    /// หน้าเลือกด่าน + เลือกตัวละครก่อนเริ่ม (แบบ Plants vs. Zombies) ธีม "FINAL" (UiTheme)
+    /// - เลือกโหมด: LEVEL 1 / LEVEL 2 (ต้องชนะด่าน 1 ก่อน) / ENDLESS
+    /// - พาไปได้สูงสุด maxSlots ประเภท (4) เลือกได้เฉพาะ availableKinds ที่ปลดล็อกในโหมดนั้น
     /// - เกมหยุดจนกว่าจะกด START
+    /// ตำแหน่งอิงจอ 1920x1080 (= mockup 1280x718 x 1.5)
     public class LoadoutScreen : MonoBehaviour
     {
         public static LoadoutScreen Instance { get; private set; }
@@ -32,21 +33,37 @@ namespace CastleDefense
 
         readonly List<UnitKind> selected = new List<UnitKind>();
 
-        // สไตล์ตามเทมเพลต Figma (UiStyle): การ์ดกรอบศาลา + พื้นลายคลื่น + ปุ่มกล่องขอบมน + ฟอนต์ Fredoka
-        static readonly Color CardOff = Color.white;
-        static readonly Color CardOn = new Color(0.55f, 1f, 0.6f, 1f);
-        static readonly Color CardLocked = new Color(0.4f, 0.4f, 0.4f, 1f);
-        static readonly Color GoldColor = new Color(1f, 0.8f, 0.15f);
-        static readonly Color ModeOff = UiStyle.Gray;
+        // ขนาด (หน่วยจอ 1920x1080)
+        const float CardW = 240f, CardH = 306f, CardGap = 21f;
+        const float SlotW = 144f, SlotH = 168f, SlotGap = 21f;
+        const float TabW = 264f, TabH = 60f, TabGap = 21f;
+        static readonly Color EmptyLine = UiTheme.Hex("5A4030");
+        static readonly Color GlowColor = UiTheme.Hex("5CF0A8");
+        const float GlowPad = 20f; // แสงฟุ้งออกนอกการ์ด 20px (glow.png 40px ย่อครึ่ง)
+        static readonly Color TabLine = UiTheme.Hex("6B5040");
 
-        class CardView { public UnitKind kind; public Image bg; public Image art; public Text tag; public Text price; }
+        class CardView
+        {
+            public UnitKind kind;
+            public Image bg, art, status;
+            public Text name, desc, price, statusText;
+            public GameObject lockIcon;
+            public Image glow;
+        }
+
+        class SlotView
+        {
+            public Image box, art, plus;
+            public Text label;
+        }
+
         readonly List<CardView> cards = new List<CardView>();
-        Image[] slotSwatch;
-        Text[] slotLabel;
-        Image[] slotBox;
+        SlotView[] slots;
+        Text teamCount;
         GameObject overlay;
         Button startButton;
-        Image startBg;
+        Image startInner;
+        Text startText;
         readonly Image[] modeBgs = new Image[Modes.Length];
         readonly Text[] modeTexts = new Text[Modes.Length];
 
@@ -102,34 +119,54 @@ namespace CastleDefense
             OnConfirmed?.Invoke();
         }
 
+        static string CardSprite(UnitKind k)
+        {
+            switch (k)
+            {
+                case UnitKind.Soldier: return "card_soldier";
+                case UnitKind.Elite: return "card_elite";
+                case UnitKind.Bomber: return "card_bomber";
+                case UnitKind.FrostArcher: return "card_frost";
+                default: return "card_archer";
+            }
+        }
+
         // ---------- สร้าง UI ----------
         void Build()
         {
-            var root = UiKit.NewImage(transform, "LoadoutScreen", new Color(0.03f, 0.03f, 0.05f, 0.88f), true);
+            var bgCol = UiTheme.Night; bgCol.a = 0.82f;
+            var root = UiKit.NewImage(transform, "LoadoutScreen", bgCol, true);
             UiKit.Stretch(root.rectTransform);
             overlay = root.gameObject;
             UiKit.SetLayer(overlay, UiKit.LayerLoadout); // อยู่บนสุดเสมอ
             var t = root.transform;
-            Vector2 c = new Vector2(0.5f, 0.5f);
-            Vector2 top = new Vector2(0.5f, 1f);
+            var top = new Vector2(0.5f, 1f);
 
-            var title = UiStyle.GoldLabel(t, "Title", 60);
+            // หัวข้อ
+            var title = UiTheme.Title(t, "Title", 69, UiTheme.Price, UiTheme.PriceShadow, 3f, new Vector2(4.5f, -4.5f));
             title.text = "CHOOSE LEVEL & UNITS";
-            UiKit.Place(title.rectTransform, top, c, new Vector2(0, -66), new Vector2(1600, 80));
-            var sub = UiStyle.Label(t, "Subtitle", 24, 2f);
+            UiKit.Place(title.rectTransform, top, top, new Vector2(0f, -54f), new Vector2(1600f, 80f));
+            var sub = UiTheme.Body(t, "Subtitle", 22, UiTheme.Hex("E8DCC2"));
             sub.text = $"Bring up to {maxSlots} unit types";
-            UiKit.Place(sub.rectTransform, top, c, new Vector2(0, -118), new Vector2(1600, 36));
+            UiKit.Place(sub.rectTransform, top, top, new Vector2(0f, -136f), new Vector2(1600f, 30f));
+            var stripe = UiTheme.Stripe(t, "Stripe", 8f);
+            UiKit.Place(stripe.rectTransform, top, top, new Vector2(0f, -174f), new Vector2(540f, 8f));
 
-            // เลือกโหมด: LEVEL 1 / LEVEL 2 (ต้องชนะด่าน 1 ก่อน) / ENDLESS
+            // เลือกโหมด
             for (int i = 0; i < Modes.Length; i++)
             {
                 var mode = Modes[i];
-                var btn = UiStyle.Button(t, "Mode_" + mode, ModeOff, out modeBgs[i]);
-                UiKit.Place(modeBgs[i].rectTransform, top, c, new Vector2((i - 1) * 300f, -184), new Vector2(280, 62));
-                modeTexts[i] = UiStyle.Label(modeBgs[i].transform, "Label", 24);
+                var bg = UiTheme.Box(t, "Mode_" + mode, UiTheme.Wood, TabLine, 9f, true);
+                UiKit.Place(bg.rectTransform, top, top, new Vector2((i - 1) * (TabW + TabGap), -202f), new Vector2(TabW, TabH));
+                UiTheme.HardShadow(bg, 6f, UiTheme.Night);
+                var btn = bg.gameObject.AddComponent<Button>();
+                btn.targetGraphic = bg;
+                btn.transition = Selectable.Transition.None;
+                UiHoverOutline.AddTo(bg.gameObject);
+                modeBgs[i] = bg;
+                modeTexts[i] = UiTheme.Title(bg.transform, "Label", 27, UiTheme.Cream, UiTheme.Night, 0f, Vector2.zero);
                 modeTexts[i].text = ModeLabel(mode);
                 UiKit.Stretch(modeTexts[i].rectTransform);
-                modeTexts[i].rectTransform.anchoredPosition = new Vector2(0f, 2f);
                 btn.onClick.AddListener(() =>
                 {
                     if (!GameSession.IsModeUnlocked(mode)) return;
@@ -139,101 +176,133 @@ namespace CastleDefense
                 });
             }
 
-            // ช่องทีม: การ์ดกรอบศาลาขนาดเล็ก
-            var teamLabel = UiStyle.GoldLabel(t, "TeamLabel", 30);
-            teamLabel.text = "YOUR TEAM";
-            UiKit.Place(teamLabel.rectTransform, c, c, new Vector2(0, 300), new Vector2(600, 40));
-            slotSwatch = new Image[maxSlots];
-            slotLabel = new Text[maxSlots];
-            slotBox = new Image[maxSlots];
-            const float slot = 150f, slotGap = 24f;
+            // ทีม
+            var teamRow = Row(t, "TeamLabel", -282f, "YOUR TEAM", out teamCount);
+            slots = new SlotView[maxSlots];
             for (int i = 0; i < maxSlots; i++)
             {
-                float x = (i - (maxSlots - 1) * 0.5f) * (slot + slotGap);
-                var box = UiStyle.Panel(t, "Slot" + i, false);
-                UiKit.Place(box.rectTransform, c, c, new Vector2(x, 186), new Vector2(slot, slot + 20f));
-                slotBox[i] = box;
-                slotSwatch[i] = UiKit.NewImage(box.transform, "Card", Color.white);
-                slotSwatch[i].preserveAspect = true;
-                UiKit.Place(slotSwatch[i].rectTransform, top, top, new Vector2(0, -6), new Vector2(124, 124));
-                slotLabel[i] = UiStyle.Label(box.transform, "Label", 20, 2f);
-                UiKit.Place(slotLabel[i].rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 10), new Vector2(slot, 28));
+                float x = (i - (maxSlots - 1) * 0.5f) * (SlotW + SlotGap);
+                var sv = new SlotView();
+                sv.box = UiTheme.Box(t, "Slot" + i, UiTheme.Wood, UiTheme.Gold, 12f);
+                UiKit.Place(sv.box.rectTransform, top, top, new Vector2(x, -334f), new Vector2(SlotW, SlotH));
+                UiTheme.HardShadow(sv.box, 6f, UiTheme.Night);
+                sv.art = UiKit.NewImage(sv.box.transform, "Card", Color.white);
+                sv.art.preserveAspect = true;
+                UiKit.Place(sv.art.rectTransform, top, top, new Vector2(0f, -12f), new Vector2(114f, 114f));
+                sv.plus = UiTheme.Icon(sv.box.transform, "Plus", "plus", TabLine);
+                UiKit.Place(sv.plus.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 14f), new Vector2(42f, 42f));
+                sv.label = UiTheme.Body(sv.box.transform, "Label", 20, UiTheme.Cream);
+                UiKit.Place(sv.label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(SlotW, 26f));
+                slots[i] = sv;
             }
 
-            // การ์ดตัวละคร (ที่ปลดล็อก + LOCKED)
-            var availLabel = UiStyle.GoldLabel(t, "AvailableLabel", 28);
-            availLabel.text = "AVAILABLE UNITS  (click to add / remove)";
-            UiKit.Place(availLabel.rectTransform, c, c, new Vector2(0, 66), new Vector2(1000, 40));
-            int lockedCount = Mathf.Max(0, maxSlots - availableKinds.Length);
-            int total = availableKinds.Length + lockedCount;
-            const float cw = 250f, ch = 330f, cgap = 26f;
+            // การ์ดตัวละคร
+            Row(t, "AvailableLabel", -522f, "AVAILABLE UNITS", out var hint);
+            hint.text = "click to add / remove";
+            int total = availableKinds.Length;
             for (int i = 0; i < total; i++)
             {
-                float x = (i - (total - 1) * 0.5f) * (cw + cgap);
-                if (i < availableKinds.Length) BuildCard(t, availableKinds[i], new Vector2(x, -130), new Vector2(cw, ch));
-                else BuildLockedCard(t, new Vector2(x, -130), new Vector2(cw, ch));
+                float x = (i - (total - 1) * 0.5f) * (CardW + CardGap);
+                BuildCard(t, availableKinds[i], new Vector2(x, -574f));
             }
 
-            // ปุ่มเริ่ม
-            startButton = UiStyle.Button(t, "StartButton", UiStyle.Gold, out startBg);
-            UiKit.Place(startBg.rectTransform, new Vector2(0.5f, 0f), c, new Vector2(0, 80), new Vector2(380, 100));
-            var st = UiStyle.Label(startBg.transform, "Label", 50, 4f);
-            st.text = "START";
-            UiKit.Stretch(st.rectTransform);
-            st.rectTransform.anchoredPosition = new Vector2(0f, 3f);
+            // ปุ่มเริ่ม (กรอบหลังคา + พื้นแดงลงรัก)
+            var content = UiTheme.RoofPanel(t, "StartButton", 42f, UiTheme.Lacquer, out var box);
+            UiKit.Place(box, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 21f), new Vector2(450f, 126f));
+            startInner = box.Find("Inner").GetComponent<Image>();
+            var hit = UiKit.NewImage(box, "Hit", new Color(0f, 0f, 0f, 0f), true);
+            UiKit.Stretch(hit.rectTransform);
+            startButton = hit.gameObject.AddComponent<Button>();
+            startButton.targetGraphic = hit;
+            startButton.transition = Selectable.Transition.None;
             startButton.onClick.AddListener(Confirm);
+            var lay = content.gameObject.AddComponent<HorizontalLayoutGroup>();
+            lay.spacing = 18f;
+            lay.childAlignment = TextAnchor.MiddleCenter;
+            lay.childControlWidth = true; lay.childControlHeight = true;
+            lay.childForceExpandWidth = false; lay.childForceExpandHeight = false;
+            var bell = UiKit.NewImage(content, "Bell", Color.white);
+            bell.sprite = UiKit.LoadSprite("CastleDefense/UI/bell");
+            bell.preserveAspect = true;
+            var le = bell.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = 51f; le.preferredHeight = 51f;
+            startText = UiTheme.Title(content, "Label", 48, UiTheme.Cream, UiTheme.LacquerDark, 0f, new Vector2(3f, -3f));
+            startText.text = "START";
+            startText.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             root.transform.SetAsLastSibling();
         }
 
-        void BuildCard(Transform parent, UnitKind kind, Vector2 pos, Vector2 size)
+        /// หัวข้อทอง + ข้อความเล็กข้างๆ (เช่น "YOUR TEAM  2 / 4") กึ่งกลางจอ
+        Transform Row(Transform parent, string name, float y, string label, out Text small)
         {
-            var bg = UiStyle.Panel(parent, "Card_" + kind);
-            var btn = bg.gameObject.AddComponent<Button>();
-            btn.targetGraphic = bg;
-            btn.transition = Selectable.Transition.None;
-            UiHoverOutline.AddTo(bg.gameObject);
-            Vector2 c = new Vector2(0.5f, 0.5f);
-            UiKit.Place(bg.rectTransform, c, c, pos, size);
-            btn.onClick.AddListener(() => Toggle(kind));
-
-            var top = new Vector2(0.5f, 1f);
-            var art = UiKit.NewImage(bg.transform, "Card", Color.white);
-            art.sprite = UiStyle.Sprite(UiStyle.CardSprite(kind));
-            art.preserveAspect = true;
-            if (kind == UnitKind.FrostArcher) art.color = UiStyle.FrostTint;
-            UiKit.Place(art.rectTransform, top, top, new Vector2(0, -4), new Vector2(170, 170));
-            var nameText = UiStyle.Label(bg.transform, "Name", 28);
-            nameText.text = UnitCatalog.Name(kind);
-            UiKit.Place(nameText.rectTransform, top, top, new Vector2(0, -176), new Vector2(size.x, 34));
-            var desc = UiStyle.Label(bg.transform, "Desc", 16, 1.5f);
-            desc.text = UnitCatalog.Description(kind);
-            desc.alignment = TextAnchor.UpperCenter;
-            UiKit.Place(desc.rectTransform, top, top, new Vector2(0, -210), new Vector2(size.x - 16f, 44));
-            var price = UiStyle.GoldLabel(bg.transform, "Price", 26);
-            UiKit.Place(price.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 46), new Vector2(size.x, 32));
-            var tag = UiStyle.Label(bg.transform, "Tag", 18, 2f);
-            UiKit.Place(tag.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 18), new Vector2(size.x, 26));
-
-            cards.Add(new CardView { kind = kind, bg = bg, art = art, tag = tag, price = price });
+            var row = UiKit.NewRect(parent, name);
+            UiKit.Place(row, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(900f, 36f));
+            var lay = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            lay.spacing = 12f;
+            lay.childAlignment = TextAnchor.MiddleCenter;
+            lay.childControlWidth = true; lay.childControlHeight = true;
+            lay.childForceExpandWidth = false; lay.childForceExpandHeight = false;
+            var big = UiTheme.Title(row, "Label", 30, UiTheme.GoldText, UiTheme.Night, 0f, Vector2.zero);
+            big.text = label;
+            big.horizontalOverflow = HorizontalWrapMode.Wrap;
+            small = UiTheme.Body(row, "Small", 21, UiTheme.CreamDim);
+            small.horizontalOverflow = HorizontalWrapMode.Wrap;
+            return row;
         }
 
-        void BuildLockedCard(Transform parent, Vector2 pos, Vector2 size)
+        void BuildCard(Transform parent, UnitKind kind, Vector2 pos)
         {
-            var bg = UiStyle.Panel(parent, "Card_Locked", false);
-            bg.color = CardLocked;
-            Vector2 c = new Vector2(0.5f, 0.5f);
-            UiKit.Place(bg.rectTransform, c, c, pos, size);
-            var art = UiKit.NewImage(bg.transform, "Card", new Color(0.35f, 0.35f, 0.35f));
-            art.sprite = UiStyle.Sprite("card_blank");
-            art.preserveAspect = true;
-            UiKit.Place(art.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -4), new Vector2(170, 170));
-            var q = UiStyle.Label(art.transform, "Q", 90, 4f);
-            q.text = "?";
-            UiKit.Stretch(q.rectTransform);
-            var l = UiStyle.Label(bg.transform, "Label", 24);
-            l.text = "LOCKED";
-            UiKit.Place(l.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 30), new Vector2(size.x, 30));
+            var top = new Vector2(0.5f, 1f);
+            var cv = new CardView { kind = kind };
+            // แสงเรืองสีเขียวรอบการ์ด (อยู่หลังการ์ด) โชว์ตอนเลือก
+            cv.glow = UiKit.NewImage(parent, "Glow_" + kind, GlowColor);
+            cv.glow.sprite = UiTheme.SlicedSprite("glow", new Vector4(48f, 48f, 48f, 48f));
+            cv.glow.type = Image.Type.Sliced;
+            cv.glow.pixelsPerUnitMultiplier = 40f / GlowPad;
+            UiKit.Place(cv.glow.rectTransform, top, top, pos + new Vector2(0f, GlowPad), new Vector2(CardW + GlowPad * 2f, CardH + GlowPad * 2f));
+            cv.bg = UiTheme.Box(parent, "Card_" + kind, UiTheme.Wood, UiTheme.Bronze, 12f, true);
+            UiKit.Place(cv.bg.rectTransform, top, top, pos, new Vector2(CardW, CardH));
+            UiTheme.HardShadow(cv.bg, 9f, UiTheme.Night);
+            var btn = cv.bg.gameObject.AddComponent<Button>();
+            btn.targetGraphic = cv.bg;
+            btn.transition = Selectable.Transition.None;
+            UiHoverOutline.AddTo(cv.bg.gameObject);
+            btn.onClick.AddListener(() => Toggle(kind));
+
+            cv.art = UiTheme.Icon(cv.bg.transform, "Card", CardSprite(kind), Color.white);
+            UiKit.Place(cv.art.rectTransform, top, top, new Vector2(0f, -12f), new Vector2(120f, 120f));
+
+            cv.name = UiTheme.Title(cv.bg.transform, "Name", 26, UiTheme.Cream, UiTheme.Night, 0f, Vector2.zero);
+            cv.name.text = UnitCatalog.Name(kind);
+            UiKit.Place(cv.name.rectTransform, top, top, new Vector2(0f, -144f), new Vector2(CardW - 10f, 30f));
+
+            cv.desc = UiTheme.Body(cv.bg.transform, "Desc", 16, UiTheme.Hex("E8DCC2"));
+            cv.desc.text = UnitCatalog.Description(kind);
+            cv.desc.alignment = TextAnchor.UpperCenter;
+            cv.desc.horizontalOverflow = HorizontalWrapMode.Wrap;
+            cv.desc.lineSpacing = 0.9f;
+            UiKit.Place(cv.desc.rectTransform, top, top, new Vector2(0f, -176f), new Vector2(CardW - 30f, 44f));
+
+            var bottom = new Vector2(0.5f, 0f);
+            cv.price = UiTheme.Title(cv.bg.transform, "Price", 26, UiTheme.Price, UiTheme.PriceShadow, 0f, new Vector2(3f, -3f));
+            UiKit.Place(cv.price.rectTransform, bottom, bottom, new Vector2(0f, 40f), new Vector2(CardW, 30f));
+
+            cv.status = UiKit.NewImage(cv.bg.transform, "Status", UiTheme.WoodLight);
+            UiKit.Place(cv.status.rectTransform, bottom, bottom, new Vector2(0f, 4.5f), new Vector2(CardW - 9f, 33f));
+            var sl = cv.status.gameObject.AddComponent<HorizontalLayoutGroup>();
+            sl.spacing = 7f;
+            sl.childAlignment = TextAnchor.MiddleCenter;
+            sl.childControlWidth = true; sl.childControlHeight = true;
+            sl.childForceExpandWidth = false; sl.childForceExpandHeight = false;
+            var lk = UiTheme.Icon(cv.status.transform, "Lock", "lock", UiTheme.Muted);
+            var lle = lk.gameObject.AddComponent<LayoutElement>();
+            lle.preferredWidth = 18f; lle.preferredHeight = 18f;
+            cv.lockIcon = lk.gameObject;
+            cv.statusText = UiTheme.Body(cv.status.transform, "Text", 16, UiTheme.Cream);
+            cv.statusText.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            cards.Add(cv);
         }
 
         void Refresh()
@@ -242,32 +311,57 @@ namespace CastleDefense
             for (int i = 0; i < Modes.Length; i++)
             {
                 bool open = GameSession.IsModeUnlocked(Modes[i]);
-                modeBgs[i].color = GameSession.Mode == Modes[i] ? UiStyle.Green : open ? ModeOff : UiStyle.Disabled;
+                bool on = GameSession.Mode == Modes[i];
+                UiTheme.SetBox(modeBgs[i], on ? UiTheme.Jade : open ? UiTheme.Wood : UiTheme.Night, on ? UiTheme.GoldText : open ? TabLine : UiTheme.Line);
                 modeTexts[i].text = open ? ModeLabel(Modes[i]) : ModeLabel(Modes[i]) + "  (clear Level 1)";
-                UiStyle.SetColors(modeTexts[i], open ? Color.white : new Color(0.6f, 0.6f, 0.6f), open ? Color.white : new Color(0.6f, 0.6f, 0.6f));
+                modeTexts[i].fontSize = open ? 27 : 20;
+                modeTexts[i].color = on ? UiTheme.Cream : open ? UiTheme.Hex("CDBB98") : UiTheme.Muted;
             }
 
-            for (int i = 0; i < slotSwatch.Length; i++)
+            teamCount.text = $"{selected.Count} / {maxSlots}";
+            for (int i = 0; i < slots.Length; i++)
             {
+                var sv = slots[i];
                 bool has = i < selected.Count;
-                slotSwatch[i].sprite = UiStyle.Sprite(has ? UiStyle.CardSprite(selected[i]) : "card_blank");
-                slotSwatch[i].color = !has ? new Color(0.35f, 0.35f, 0.35f, 0.8f) : selected[i] == UnitKind.FrostArcher ? UiStyle.FrostTint : Color.white;
-                slotLabel[i].text = has ? UnitCatalog.Name(selected[i]) : "EMPTY";
-                slotBox[i].color = has ? Color.white : new Color(0.6f, 0.6f, 0.6f, 0.8f);
+                sv.art.gameObject.SetActive(has);
+                sv.plus.gameObject.SetActive(!has);
+                if (has) sv.art.sprite = UiTheme.Sprite(CardSprite(selected[i]));
+                sv.label.text = has ? UnitCatalog.Name(selected[i]) : "EMPTY";
+                sv.label.color = has ? UiTheme.Cream : UiTheme.Hex("8A7D70");
+                var fill = has ? UiTheme.Wood : UiTheme.Night;
+                fill.a = has ? 0.92f : 0.75f;
+                UiTheme.SetBox(sv.box, fill, has ? UiTheme.Gold : EmptyLine);
             }
+
+            bool full = selected.Count >= maxSlots;
             foreach (var cv in cards)
             {
                 bool on = selected.Contains(cv.kind);
                 bool unlocked = IsUnlocked(cv.kind);
-                cv.bg.color = on ? CardOn : unlocked ? CardOff : CardLocked;
-                cv.art.color = (cv.kind == UnitKind.FrostArcher ? UiStyle.FrostTint : Color.white) * (unlocked ? Color.white : new Color(0.45f, 0.45f, 0.45f, 1f));
-                cv.tag.text = !unlocked ? "LOCKED IN THIS LEVEL" : on ? "SELECTED" : selected.Count >= maxSlots ? "TEAM FULL" : "+ ADD";
-                UiStyle.SetColors(cv.tag, on ? new Color(0.6f, 1f, 0.6f) : Color.white, on ? new Color(0.3f, 0.85f, 0.35f) : Color.white);
+                UiTheme.SetBox(cv.bg, on ? UiTheme.JadeDark : unlocked ? UiTheme.Wood : UiTheme.Hex("1A1412"),
+                                      on ? UiTheme.GoldText : unlocked ? UiTheme.Bronze : UiTheme.Hex("3A2E28"));
+                cv.glow.gameObject.SetActive(on);
+                if (on)
+                {
+                    var g = GlowColor;
+                    g.a = 0.65f + 0.3f * Mathf.Sin(Time.unscaledTime * 3f); // เต้นเบาๆ
+                    cv.glow.color = g;
+                }
+                cv.art.color = unlocked ? Color.white : new Color(0.4f, 0.4f, 0.4f, 0.8f);
+                cv.name.color = unlocked ? UiTheme.Cream : UiTheme.Muted;
+                cv.desc.color = unlocked ? UiTheme.Hex("E8DCC2") : UiTheme.Hex("8A7D70");
                 cv.price.text = $"{UnitCatalog.Price(cv.kind)} G";
+                cv.price.color = unlocked ? UiTheme.Price : new Color(UiTheme.Price.r, UiTheme.Price.g, UiTheme.Price.b, 0.45f);
+                cv.lockIcon.SetActive(!unlocked);
+                cv.statusText.text = !unlocked ? "LOCKED IN THIS LEVEL" : on ? "SELECTED" : full ? "TEAM FULL" : "TAP TO ADD";
+                cv.status.color = on ? UiTheme.Jade : !unlocked ? UiTheme.Night : UiTheme.WoodLight;
+                cv.statusText.color = on ? UiTheme.Cream : !unlocked ? UiTheme.Muted : UiTheme.CreamDim;
             }
+
             bool canStart = selected.Count > 0;
             startButton.interactable = canStart;
-            startBg.color = canStart ? UiStyle.Gold : UiStyle.Disabled;
+            startInner.color = canStart ? UiTheme.Lacquer : UiTheme.Hex("4A3A36");
+            startText.color = canStart ? UiTheme.Cream : UiTheme.Muted;
         }
     }
 }
