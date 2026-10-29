@@ -27,7 +27,7 @@ namespace CastleDefense
 
         struct Offer { public RewardType type; public bool rare; }
 
-        class CardView { public Image bg; public Text rarity, name, amount; public Outline rareGlow; }
+        class CardView { public Image bg, icon; public Text rarity, name, amount; public Outline rareGlow; }
 
         GameObject root;
         Text title;
@@ -56,43 +56,53 @@ namespace CastleDefense
         }
 
         // ---------- UI ----------
+        // สไตล์ตามเทมเพลต Figma (UiStyle): พื้นลายคลื่น + การ์ดรูปไอเทมกรอบหิน + ฟอนต์ Fredoka
+        static readonly Vector2 PanelSize = new Vector2(660f, 430f);
+        static readonly Vector2 CardSize = new Vector2(290f, 300f);
+
         void Build()
         {
-            var bg = UiKit.NewImage(transform, "WaveReward", PanelColor, true);
+            var bg = UiStyle.Panel(transform, "WaveReward");
             root = bg.gameObject;
             UiKit.SetLayer(root, UiKit.LayerReward);
             var top = new Vector2(0.5f, 1f);
-            UiKit.Place(bg.rectTransform, top, top, new Vector2(0f, -160f), new Vector2(560f, 250f));
+            UiKit.Place(bg.rectTransform, top, top, new Vector2(0f, -130f), PanelSize);
             var t = bg.transform;
 
-            title = UiKit.NewText(t, "Title", "", 26, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.2f));
-            UiKit.Place(title.rectTransform, top, top, new Vector2(0f, -22f), new Vector2(540f, 30f));
+            title = UiStyle.GoldLabel(t, "Title", 26);
+            UiKit.Place(title.rectTransform, top, top, new Vector2(0f, -30f), new Vector2(PanelSize.x - 30f, 40f));
 
-            // แถบเวลาที่เหลือ
+            // แถบเวลา (ไม่ใช้แล้ว: เกมหยุดรอจนกว่าจะเลือก) เก็บไว้ซ่อน
             var barBg = UiKit.NewImage(t, "TimerBg", new Color(0f, 0f, 0f, 0.8f));
             UiKit.Place(barBg.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(520f, 10f));
             timerFill = UiKit.NewImage(barBg.transform, "Fill", new Color(1f, 0.85f, 0.2f));
-            var fr = timerFill.rectTransform;
-            fr.anchorMin = Vector2.zero; fr.anchorMax = Vector2.one; fr.pivot = new Vector2(0f, 0.5f);
-            fr.offsetMin = Vector2.zero; fr.offsetMax = Vector2.zero;
+            UiKit.Stretch(timerFill.rectTransform);
+            barBg.gameObject.SetActive(false);
 
             for (int i = 0; i < 2; i++)
             {
                 int idx = i;
-                var btn = UiKit.NewButton(t, "Offer" + i, CardColor, out Image cbg);
-                UiKit.Place(cbg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2((i - 0.5f) * 265f, -8f), new Vector2(245f, 150f));
+                var cbg = UiStyle.Panel(t, "Offer" + i);
+                var btn = cbg.gameObject.AddComponent<Button>();
+                btn.targetGraphic = cbg;
+                btn.transition = Selectable.Transition.None;
+                UiHoverOutline.AddTo(cbg.gameObject);
+                UiKit.Place(cbg.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2((i - 0.5f) * (CardSize.x + 24f), 26f), CardSize);
                 var glow = cbg.gameObject.AddComponent<Outline>();
                 glow.effectColor = RareColor;
-                glow.effectDistance = new Vector2(4f, -4f);
-                UiHoverOutline.AddTo(cbg.gameObject);
+                glow.effectDistance = new Vector2(5f, -5f);
 
                 var v = new CardView { bg = cbg, rareGlow = glow };
-                v.rarity = UiKit.NewText(cbg.transform, "Rarity", "", 18, TextAnchor.MiddleCenter, CommonColor);
-                UiKit.Place(v.rarity.rectTransform, top, top, new Vector2(0f, -16f), new Vector2(240f, 24f));
-                v.name = UiKit.NewText(cbg.transform, "Name", "", 28, TextAnchor.MiddleCenter, Color.white);
-                UiKit.Place(v.name.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(240f, 34f));
-                v.amount = UiKit.NewText(cbg.transform, "Amount", "", 24, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.2f));
-                UiKit.Place(v.amount.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(240f, 30f));
+                var ct = cbg.transform;
+                v.rarity = UiStyle.Label(ct, "Rarity", 20);
+                UiKit.Place(v.rarity.rectTransform, top, top, new Vector2(0f, -22f), new Vector2(CardSize.x, 26f));
+                v.icon = UiKit.NewImage(ct, "Icon", Color.white);
+                v.icon.preserveAspect = true;
+                UiKit.Place(v.icon.rectTransform, top, top, new Vector2(0f, -46f), new Vector2(150f, 138f));
+                v.name = UiStyle.Label(ct, "Name", 28);
+                UiKit.Place(v.name.rectTransform, top, top, new Vector2(0f, -194f), new Vector2(CardSize.x, 34f));
+                v.amount = UiStyle.GoldLabel(ct, "Amount", 20);
+                UiKit.Place(v.amount.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(CardSize.x - 10f, 28f));
                 btn.onClick.AddListener(() => Pick(idx));
                 views[i] = v;
             }
@@ -125,22 +135,26 @@ namespace CastleDefense
         void Fill(CardView v, Offer o)
         {
             v.rarity.text = o.rare ? "RARE" : "COMMON";
-            v.rarity.color = o.rare ? RareColor : CommonColor;
+            UiStyle.SetColors(v.rarity, o.rare ? new Color(0.7f, 0.85f, 1f) : Color.white, o.rare ? RareColor : CommonColor);
             v.rareGlow.enabled = o.rare;
+            v.bg.color = o.rare ? new Color(0.8f, 0.88f, 1f) : Color.white;
             switch (o.type)
             {
                 case RewardType.RepairKit:
                     v.name.text = "Repair Kit";
+                    v.icon.sprite = UiStyle.Sprite("item_repairkit");
                     v.amount.text = $"x{(o.rare ? repairRare : repairCommon)}";
                     break;
                 case RewardType.HealPack:
-                    v.name.text = "Heal Pack";
                     var eco = Economy.Instance;
                     float amt = eco == null ? 0f : o.rare ? eco.healRareAmount : eco.healCommonAmount;
-                    v.amount.text = $"+{amt:0} HP (keep, use later)";
+                    v.name.text = $"Heal +{amt:0}";
+                    v.icon.sprite = UiStyle.Sprite(o.rare ? "item_heal_rare" : "item_heal_common");
+                    v.amount.text = "keep, use later";
                     break;
                 default:
                     v.name.text = "Metal Door";
+                    v.icon.sprite = UiStyle.Sprite("item_metal_door");
                     var e2 = Economy.Instance;
                     v.amount.text = $"x1  (door +{(e2 != null ? e2.metalDoorBonus : 100f):0} HP)";
                     break;
