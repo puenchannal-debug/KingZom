@@ -9,11 +9,10 @@ namespace CastleDefense
     /// + วงสีเหลืองในฉากรอบตัวที่เลือก (นักธนูแสดงเป็นระยะยิง)
     public class UnitPanel : MonoBehaviour
     {
-        static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.7f);
         static readonly Color GoldColor = new Color(1f, 0.8f, 0.15f);
-        static readonly Color UpgradeColor = new Color(0.2f, 0.55f, 0.95f);
-        static readonly Color SellColor = new Color(0.85f, 0.3f, 0.2f);
-        static readonly Color DisabledColor = new Color(0.3f, 0.3f, 0.3f);
+        static readonly Color UpgradeColor = UiStyle.Blue;
+        static readonly Color SellColor = UiStyle.Red;
+        static readonly Color DisabledColor = UiStyle.Disabled;
         static readonly Vector2 DesignSize = new Vector2(380f, 330f);
 
         GameObject root;
@@ -28,36 +27,41 @@ namespace CastleDefense
             BuildRing();
         }
 
+        // สไตล์ตามเทมเพลต Figma (UiStyle) / อยู่ใต้ปุ่ม SPEED + Settings มุมขวาบน (ไม่บังกัน)
         void Build()
         {
-            var bg = UiKit.NewImage(transform, "UnitPanel", PanelColor, true);
+            var bg = UiStyle.Panel(transform, "UnitPanel");
             root = bg.gameObject;
-            UiKit.Place(bg.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -20f), DesignSize);
+            float topY = HudBar.Instance != null ? -96f : -20f;
+            UiKit.Place(bg.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, topY), DesignSize);
 
             var t = bg.transform;
             var top = new Vector2(0.5f, 1f);
-            title = UiKit.NewText(t, "Title", "", 30, TextAnchor.MiddleCenter, GoldColor);
-            UiKit.Place(title.rectTransform, top, top, new Vector2(0f, -28f), new Vector2(DesignSize.x, 40f));
-            info = UiKit.NewText(t, "Info", "", 24, TextAnchor.UpperCenter, Color.white);
-            UiKit.Place(info.rectTransform, top, top, new Vector2(0f, -60f), new Vector2(DesignSize.x, 100f));
+            title = UiStyle.GoldLabel(t, "Title", 28);
+            UiKit.Place(title.rectTransform, top, top, new Vector2(-14f, -30f), new Vector2(DesignSize.x - 70f, 40f));
+            info = UiStyle.Label(t, "Info", 22, 2f);
+            info.alignment = TextAnchor.UpperCenter;
+            UiKit.Place(info.rectTransform, top, top, new Vector2(0f, -72f), new Vector2(DesignSize.x - 30f, 100f));
 
-            upgradeBtn = UiKit.NewButton(t, "Upgrade", UpgradeColor, out upgradeBg);
-            UiKit.Place(upgradeBg.rectTransform, top, top, new Vector2(0f, -175f), new Vector2(330f, 62f));
-            upgradeLabel = UiKit.NewText(upgradeBg.transform, "Label", "", 26, TextAnchor.MiddleCenter, Color.white);
+            upgradeBtn = UiStyle.Button(t, "Upgrade", UpgradeColor, out upgradeBg);
+            UiKit.Place(upgradeBg.rectTransform, top, top, new Vector2(0f, -170f), new Vector2(330f, 62f));
+            upgradeLabel = UiStyle.Label(upgradeBg.transform, "Label", 26);
             UiKit.Stretch(upgradeLabel.rectTransform);
+            upgradeLabel.rectTransform.anchoredPosition = new Vector2(0f, 2f);
             upgradeBtn.onClick.AddListener(OnUpgrade);
-            UiHoverOutline.AddTo(upgradeBg.gameObject);
 
-            var sellBtn = UiKit.NewButton(t, "Sell", SellColor, out Image sellBg);
-            UiKit.Place(sellBg.rectTransform, top, top, new Vector2(0f, -250f), new Vector2(330f, 62f));
-            sellLabel = UiKit.NewText(sellBg.transform, "Label", "", 26, TextAnchor.MiddleCenter, Color.white);
+            var sellBtn = UiStyle.Button(t, "Sell", SellColor, out Image sellBg);
+            UiKit.Place(sellBg.rectTransform, top, top, new Vector2(0f, -242f), new Vector2(330f, 62f));
+            sellLabel = UiStyle.Label(sellBg.transform, "Label", 26);
             UiKit.Stretch(sellLabel.rectTransform);
+            sellLabel.rectTransform.anchoredPosition = new Vector2(0f, 2f);
             sellBtn.onClick.AddListener(OnSell);
-            UiHoverOutline.AddTo(sellBg.gameObject);
 
-            var close = UiKit.NewButton(t, "Close", new Color(1f, 1f, 1f, 0.15f), out Image closeBg);
-            UiKit.Place(closeBg.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-8f, -8f), new Vector2(40f, 40f));
-            var x = UiKit.NewText(closeBg.transform, "X", "X", 24, TextAnchor.MiddleCenter, Color.white);
+            var close = UiKit.NewButton(t, "Close", new Color(0.85f, 0.15f, 0.15f), out Image closeBg);
+            closeBg.sprite = UiKit.LoadSprite("CastleDefense/UI/circle");
+            UiKit.Place(closeBg.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-14f, -14f), new Vector2(38f, 38f));
+            var x = UiStyle.Label(closeBg.transform, "X", 22, 2f);
+            x.text = "X";
             UiKit.Stretch(x.rectTransform);
             close.onClick.AddListener(UnitSelection.Clear);
             UiHoverOutline.AddTo(closeBg.gameObject);

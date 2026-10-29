@@ -6,9 +6,11 @@ using UnityEngine.UI;
 namespace CastleDefense
 {
     /// HUD ทั้งหมดของหน้าเล่น ตามแบบ Figma (kingzomUI 1920x1080)
-    /// - ซ้ายบน: WAVE + ปุ่ม START / SKIP TO WAVE (+G)
+    /// - ซ้ายบน: WAVE
     /// - ขวาบน: ปุ่ม SPEED + ปุ่ม Settings (เปิดเมนูเดียวกับ ESC)
-    /// - ขอบซ้าย: รายชื่อทหาร (หลอดเลือด) / Soldier II มีปุ่มสกิลติดอยู่ข้างไอคอนของตัวเอง
+    /// - ขอบซ้ายจอ เหนือการ์ด: ช่องเลือดทหาร จัตุรัส 2x5 = 10 ช่อง เติมสีจากล่างขึ้นบน (คลิก = เลือก -> แผงขวาบนมีปุ่ม SELL)
+    /// - เหนือการ์ด S-Soldier: ปุ่มสกิลสีฟ้า 1 ปุ่ม/ตัว (กดค้างแล้วลากไปวางบนทาง) + แถบเลือดของตัวนั้น
+    /// - เหนือกล่องเงิน: ปุ่ม START / SKIP TO WAVE (+G)
     /// - ซ้ายล่าง: การ์ดตัวละครที่เลือกลงด่าน (สูงสุด 4) ป้ายบน = มี/สูงสุด, ล่าง = ราคา
     ///   คลิก = ซื้อ (Archer = วางบนกำแพง) / Bomber, Soldier II: กดค้างแล้วลาก = ส่งออกไป
     /// - กลางล่าง: เงิน (+ ข้อความแนะนำตอนกำลังวาง / ลาก)
@@ -35,14 +37,18 @@ namespace CastleDefense
         static readonly Color Dim = new Color(0.5f, 0.5f, 0.5f, 1f);
         static readonly Color FrostTint = new Color(0.7f, 0.9f, 1f, 1f);
         static readonly Color CallColor = new Color(0.95f, 0.35f, 0.3f, 1f);
-        static readonly Color PanelColor = new Color(0f, 0f, 0f, 0.45f);
+        static readonly Color BoxGray = new Color(0.42f, 0.42f, 0.44f, 1f);
         static readonly Color IconBg = new Color(0.1f, 0.1f, 0.1f, 0.9f);
+        static readonly Color BarBg = new Color(0.32f, 0.32f, 0.35f, 1f);
+        static readonly Color GreenTop = new Color(0.6f, 1f, 0.45f), GreenBottom = new Color(0.12f, 0.62f, 0.2f);
+        static readonly Color YellowTop = new Color(1f, 0.95f, 0.45f), YellowBottom = new Color(0.9f, 0.62f, 0.08f);
+        static readonly Color RedHpTop = new Color(1f, 0.5f, 0.42f), RedHpBottom = new Color(0.75f, 0.1f, 0.08f);
         static readonly Color HpHigh = new Color(0.2f, 0.85f, 0.25f);
         static readonly Color HpMid = new Color(0.95f, 0.8f, 0.15f);
         static readonly Color HpLow = new Color(0.9f, 0.2f, 0.15f);
         static readonly Color SelectColor = new Color(1f, 0.8f, 0.15f);
-        static readonly Color EliteFrame = new Color(0.7f, 0.3f, 1f);
-        static readonly Color SkillOff = new Color(0.3f, 0.3f, 0.3f, 1f);
+        static readonly Color SkillOn = new Color(0.22f, 0.45f, 1f, 1f);   // พื้นปุ่มสกิล: น้ำเงิน
+        static readonly Color SkillOff = new Color(0.32f, 0.32f, 0.34f, 1f);
 
         class Card
         {
@@ -69,11 +75,9 @@ namespace CastleDefense
         {
             public Image bg, fill;
             public Text label;
-            public Outline select, frame;
+            public Outline select;
+            public UiGradient fillGrad;
             public Soldier soldier;
-            // Soldier II เท่านั้น
-            public Image skillBg;
-            public Text skillLabel;
         }
 
         readonly List<Card> cards = new List<Card>();
@@ -84,8 +88,8 @@ namespace CastleDefense
         Canvas canvas;
         RectTransform root;
         Font font;
-        Text goldText, waveText, callLabel, speedLabel, rosterTitle, hintText;
-        GameObject callButton, rosterPanel;
+        Text goldText, waveText, callLabel, speedLabel, hintText;
+        GameObject callButton;
         RectTransform buyCursor;
         Text buyCursorHint;
         bool built;
@@ -170,9 +174,10 @@ namespace CastleDefense
             BuildSlot(Item.HealCommon, 1, "item_heal_common", preview);
             BuildSlot(Item.HealRare, 2, "item_heal_rare", preview);
             BuildSlot(Item.MetalDoor, 3, "item_metal_door", preview);
-            BuildTopLeft(preview);
+            BuildCallButton(preview);
+            BuildTopLeft();
             BuildTopRight(preview);
-            BuildRoster(kinds, preview);
+            BuildUnitExtras(preview);
             if (!preview) BuildBuyCursor();
         }
 
@@ -196,7 +201,7 @@ namespace CastleDefense
         Image NewBox(Transform parent, string name, Color tint, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
         {
             var img = UiKit.NewImage(parent, name, tint, true);
-            img.sprite = LoadSprite("count_box");
+            img.sprite = LoadSprite("button_box");
             if (img.sprite != null && img.sprite.border != Vector4.zero)
             {
                 img.type = Image.Type.Sliced;
@@ -236,24 +241,11 @@ namespace CastleDefense
             NewLabel(parent, name, size, Color.white, Color.white, outline, 0f, out _);
 
         // ---------- การ์ดตัวละคร (ซ้ายล่าง) ----------
-        static string CardSprite(UnitKind k)
-        {
-            switch (k)
-            {
-                case UnitKind.Soldier: return "card_soldier";
-                case UnitKind.Elite: return "card_elite";
-                case UnitKind.Bomber: return "card_bomber";
-                case UnitKind.Archer: return "card_archer";
-                case UnitKind.FrostArcher: return "card_archer_noname";
-                default: return "card_blank";
-            }
-        }
-
         void BuildCard(UnitKind kind, int index, bool preview)
         {
             var bl = Vector2.zero;
             // Figma: การ์ด 204x204 (รวมเงา) เริ่ม x=28 ห่างกัน 171, ชิดล่าง 5
-            var img = NewSprite(root, "Card_" + kind, CardSprite(kind), bl, bl, new Vector2(28f + index * 171f, 5f), new Vector2(204f, 204f), true);
+            var img = NewSprite(root, "Card_" + kind, UiStyle.CardSprite(kind), bl, bl, new Vector2(28f + index * 171f, 5f), new Vector2(204f, 204f), true);
             var card = new Card { kind = kind, image = img };
             if (kind == UnitKind.FrostArcher) { card.baseTint = FrostTint; img.color = FrostTint; }
 
@@ -320,7 +312,7 @@ namespace CastleDefense
 
             // ข้อความแนะนำตอนกำลังวางนักธนู / ลาก Bomber / ใช้สกิล (เหนือกล่องเงิน)
             hintText = NewLabel(root, "Hint", 22, 3f);
-            UiKit.Place(hintText.rectTransform, b, b, new Vector2(14f, 175f), new Vector2(900f, 30f));
+            UiKit.Place(hintText.rectTransform, b, b, new Vector2(14f, 240f), new Vector2(900f, 30f));
         }
 
         // ---------- ช่องไอเทม (ขวาล่าง) ----------
@@ -413,15 +405,20 @@ namespace CastleDefense
             s.hint.gameObject.SetActive(true);
         }
 
-        // ---------- ซ้ายบน: WAVE + ปุ่มเรียก wave ----------
-        void BuildTopLeft(bool preview)
+        // ---------- ซ้ายบน: WAVE ----------
+        void BuildTopLeft()
         {
             var tl = new Vector2(0f, 1f);
             waveText = NewLabel(root, "Wave", 50, GoldTop, GoldBottom, 4f, 4f, out _);
             UiKit.Place(waveText.rectTransform, tl, tl, new Vector2(20f, -14f), new Vector2(400f, 56f));
             waveText.alignment = TextAnchor.MiddleLeft;
+        }
 
-            var bg = NewBox(root, "CallWaveButton", CallColor, tl, tl, new Vector2(16f, -80f), new Vector2(340f, 58f));
+        // ---------- ปุ่ม START / SKIP TO WAVE (เหนือกล่องเงิน) ----------
+        void BuildCallButton(bool preview)
+        {
+            var b = new Vector2(0.5f, 0f);
+            var bg = NewBox(root, "CallWaveButton", CallColor, b, b, new Vector2(14f, 168f), new Vector2(260f, 58f)); // กว้างเท่ากล่องเงิน
             MakeButton(bg, () => { if (WaveManager.Instance != null) WaveManager.Instance.CallWaveNow(); }, preview);
             callLabel = NewLabel(bg.transform, "Label", 22, 2.5f);
             UiKit.Stretch(callLabel.rectTransform);
@@ -434,12 +431,12 @@ namespace CastleDefense
         void BuildTopRight(bool preview)
         {
             var tr = new Vector2(1f, 1f);
-            var gearBg = NewBox(root, "SettingsButton", Color.white, tr, tr, new Vector2(-16f, -16f), new Vector2(70f, 62f));
+            var gearBg = NewBox(root, "SettingsButton", BoxGray, tr, tr, new Vector2(-16f, -16f), new Vector2(70f, 62f));
             MakeButton(gearBg, () => { if (PauseMenu.Instance != null) PauseMenu.Instance.TogglePause(); }, preview);
             var gear = NewSprite(gearBg.transform, "Icon", "icon_settings", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 3f), new Vector2(40f, 40f), false);
             gear.raycastTarget = false;
 
-            var speedBg = NewBox(root, "SpeedButton", Color.white, tr, tr, new Vector2(-94f, -16f), new Vector2(170f, 62f));
+            var speedBg = NewBox(root, "SpeedButton", BoxGray, tr, tr, new Vector2(-94f, -16f), new Vector2(170f, 62f));
             MakeButton(speedBg, GameSpeed.Toggle, preview);
             speedLabel = NewLabel(speedBg.transform, "Label", 24, CountTop, CountBottom, 2.5f, 0f, out _);
             UiKit.Stretch(speedLabel.rectTransform);
@@ -447,97 +444,99 @@ namespace CastleDefense
             speedLabel.text = "SPEED  x1";
         }
 
-        // ---------- ขอบซ้าย: รายชื่อทหาร + ปุ่มสกิลของ Soldier II ----------
-        const float RosterW = 290f, RowH = 42f, RowGap = 6f, Pad = 10f;
-        const float IconW = (RosterW - Pad * 2f - RowGap) / 2f;
+        // ---------- เหนือการ์ด: หลอดเลือดทหาร (Soldier) / ปุ่มสกิล (S-Soldier) ----------
+        const float BarW = 40f, BarH = 40f, BarGap = 5f;     // ช่องเลือดทหาร (จัตุรัส)
+        const float FillInset = 11f / 96f;                   // ขอบโปร่งใสของรูป hp_fill (11px จาก 96px)
+        const float GridLeft = 12f, GridBottom = 262f;       // มุมล่างซ้ายของตาราง (เหนือป้ายจำนวนของการ์ด)
+        const float SkillSize = 77f; // ปุ่มสกิลจัตุรัส (เล็กลง 1.3 เท่าจากเดิม 100)
+        const float AboveCard = 50f; // จากขอบบนการ์ด ขึ้นไปเหนือป้ายจำนวน
 
-        void BuildRoster(IReadOnlyList<UnitKind> kinds, bool preview)
+        void BuildUnitExtras(bool preview)
         {
-            bool hasSoldier = false, hasElite = false;
-            foreach (var k in kinds) { if (k == UnitKind.Soldier) hasSoldier = true; if (k == UnitKind.Elite) hasElite = true; }
-            if (!hasSoldier && !hasElite) return;
-
             var sm = SoldierManager.Instance != null ? SoldierManager.Instance : FindSoldierManager(preview);
-            int eliteRows = hasElite ? (sm != null ? sm.eliteLimit : 2) : 0;
-            int soldierCount = hasSoldier ? (sm != null ? sm.maxSoldiers : 10) : 0;
-            int soldierRows = Mathf.CeilToInt(soldierCount / 2f);
-
-            float y = -Pad;
-            var tl = new Vector2(0f, 1f);
-            var panel = UiKit.NewImage(root, "Roster", PanelColor, true);
-            rosterPanel = panel.gameObject;
-            var t = panel.transform;
-
-            rosterTitle = NewLabel(t, "Title", 18, 2f);
-            UiKit.Place(rosterTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(RosterW, 26f));
-            y -= 26f + RowGap;
-
-            // Soldier II: [ไอคอนเลือด][ปุ่มสกิล] ต่อแถว
-            for (int i = 0; i < eliteRows; i++)
+            foreach (var c in cards)
             {
-                var icon = BuildIcon(t, new Vector2(Pad, y), true, preview);
-                var skillBg = UiKit.NewImage(t, "Skill" + i, DummySkill.SkillColor, true);
-                UiKit.Place(skillBg.rectTransform, tl, tl, new Vector2(Pad + IconW + RowGap, y), new Vector2(IconW, RowH));
-                icon.skillBg = skillBg;
-                icon.skillLabel = NewLabel(skillBg.transform, "Label", 16, 2f);
-                UiKit.Stretch(icon.skillLabel.rectTransform, 2f);
-                if (!preview)
+                var rt = c.image.rectTransform;
+                // กึ่งกลางเหนือป้ายจำนวนของการ์ด (การ์ดวางแบบ anchor ล่างซ้าย)
+                Vector2 above = rt.anchoredPosition + new Vector2(rt.sizeDelta.x * 0.5f + 3f, rt.sizeDelta.y + AboveCard);
+                if (c.kind == UnitKind.Soldier)
                 {
-                    UiHoverOutline.AddTo(skillBg.gameObject);
-                    var ic = icon;
-                    skillBg.gameObject.AddComponent<DummySkillDrag>().getCaster = () => ic.soldier;
+                    // แถบขอบซ้ายจอ เหนือการ์ด: สี่เหลี่ยมจัตุรัส 2 คอลัมน์ x 5 แถว = 10 ช่อง (ช่อง 1 = ซ้ายบน)
+                    int n = sm != null ? sm.maxSoldiers : 10;
+                    int rows = Mathf.CeilToInt(n / 2f);
+                    for (int i = 0; i < n; i++)
+                    {
+                        int col = i % 2, row = i / 2;
+                        float x = GridLeft + col * (BarW + BarGap);
+                        float y = GridBottom + (rows - 1 - row) * (BarH + BarGap);
+                        soldierIcons.Add(BuildBar(new Vector2(x, y), preview));
+                    }
                 }
-                eliteIcons.Add(icon);
-                y -= RowH + RowGap;
+                else if (c.kind == UnitKind.Elite)
+                {
+                    // ปุ่มเดียว ตรงกลางการ์ด S-Soldier (ใช้กับ S-Soldier ตัวแรก)
+                    eliteIcons.Add(BuildSkill(0, new Vector2(above.x - SkillSize * 0.5f, above.y), preview));
+                }
             }
-
-            // ทหาร: 2 คอลัมน์
-            for (int i = 0; i < soldierCount; i++)
-            {
-                int col = i % 2, row = i / 2;
-                soldierIcons.Add(BuildIcon(t, new Vector2(Pad + col * (IconW + RowGap), y - row * (RowH + RowGap)), false, preview));
-            }
-            y -= soldierRows * (RowH + RowGap);
-
-            var hint = NewLabel(t, "Hint", 14, 2f);
-            hint.text = "Click a soldier to select / sell";
-            hint.color = new Color(0.85f, 0.85f, 0.85f);
-            UiKit.Place(hint.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(RosterW, 20f));
-            y -= 20f + Pad;
-
-            // ใต้ปุ่ม START WAVE
-            UiKit.Place(panel.rectTransform, tl, tl, new Vector2(16f, -156f), new Vector2(RosterW, -y));
         }
 
         static SoldierManager FindSoldierManager(bool preview) => preview ? FindAnyObjectByType<SoldierManager>() : null;
 
-        Icon BuildIcon(Transform parent, Vector2 pos, bool elite, bool preview)
+        /// ช่องเลือดของทหาร 1 ตัว (สีเขียว/เหลือง/แดง เติมจากล่างขึ้นบน ลดลงตามเลือด / ข้างนอกปราสาท = จาง)
+        Icon BuildBar(Vector2 pos, bool preview)
         {
-            var tl = new Vector2(0f, 1f);
-            var bg = UiKit.NewImage(parent, elite ? "Elite" : "Soldier", IconBg, true);
-            UiKit.Place(bg.rectTransform, tl, tl, pos, new Vector2(IconW, RowH));
+            var bl = Vector2.zero;
+            // เทมเพลต: จัตุรัสขอบมน กรอบสว่าง (hp_slot) + ไส้สีเขียวไล่สี (hp_fill) เติมจากล่างขึ้นบน
+            var bg = NewSprite(root, "SoldierHp", "hp_slot", bl, bl, pos, new Vector2(BarW, BarH), true);
+            bg.preserveAspect = false;
             var icon = new Icon { bg = bg };
-
             icon.select = bg.gameObject.AddComponent<Outline>();
             icon.select.effectColor = SelectColor;
-            icon.select.effectDistance = new Vector2(4f, -4f);
+            icon.select.effectDistance = new Vector2(3f, -3f);
             icon.select.enabled = false;
-            icon.frame = bg.gameObject.AddComponent<Outline>();
-            icon.frame.effectColor = EliteFrame;
-            icon.frame.effectDistance = new Vector2(3f, -3f);
-            icon.frame.enabled = elite;
 
-            // หลอดเลือดแนวนอน เติมจากซ้ายไปขวา
-            icon.fill = UiKit.NewImage(bg.transform, "Fill", HpHigh);
-            var fr = icon.fill.rectTransform;
-            fr.anchorMin = Vector2.zero; fr.anchorMax = Vector2.one; fr.pivot = new Vector2(0f, 0.5f);
-            fr.offsetMin = new Vector2(3f, 3f); fr.offsetMax = new Vector2(-3f, -3f);
-
-            icon.label = NewLabel(bg.transform, "Label", 18, 2f);
-            UiKit.Stretch(icon.label.rectTransform);
+            icon.fill = UiKit.NewImage(bg.transform, "Fill", Color.white);
+            icon.fill.sprite = LoadSprite("hp_fill");
+            icon.fill.type = Image.Type.Filled;
+            icon.fill.fillMethod = Image.FillMethod.Vertical;
+            icon.fill.fillOrigin = (int)Image.OriginVertical.Bottom;
+            icon.fillGrad = icon.fill.gameObject.AddComponent<UiGradient>();
+            icon.fillGrad.Set(GreenTop, GreenBottom);
+            UiKit.Stretch(icon.fill.rectTransform);
 
             var btn = MakeButton(bg, null, preview);
             if (!preview) btn.onClick.AddListener(() => { if (icon.soldier != null) UnitSelection.Select(icon.soldier); });
+            return icon;
+        }
+
+        /// ปุ่มสกิลจัตุรัสพื้นน้ำเงินของ S-Soldier (กดค้างแล้วลาก = ใช้สกิล / คลิก = เลือกตัวนั้น) + หลอดคูลดาวน์ด้านล่าง
+        Icon BuildSkill(int index, Vector2 pos, bool preview)
+        {
+            var bl = Vector2.zero;
+            var bg = NewBox(root, "Skill" + index, SkillOn, bl, bl, pos, new Vector2(SkillSize, SkillSize));
+            var icon = new Icon { bg = bg };
+            icon.select = bg.gameObject.AddComponent<Outline>();
+            icon.select.effectColor = SelectColor;
+            icon.select.effectDistance = new Vector2(3f, -3f);
+            icon.select.enabled = false;
+
+            icon.label = NewLabel(bg.transform, "Label", 16, 2f);
+            UiKit.Place(icon.label.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(SkillSize, 44f));
+
+            // หลอดคูลดาวน์ (เต็ม = พร้อมใช้)
+            var cdBg = UiKit.NewImage(bg.transform, "CooldownBg", new Color(0f, 0f, 0f, 0.6f));
+            UiKit.Place(cdBg.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(SkillSize - 22f, 8f));
+            icon.fill = UiKit.NewImage(cdBg.transform, "Fill", new Color(0.7f, 0.9f, 1f));
+            var fr = icon.fill.rectTransform;
+            fr.anchorMin = Vector2.zero; fr.anchorMax = Vector2.one; fr.pivot = new Vector2(0f, 0.5f);
+            fr.offsetMin = new Vector2(1f, 1f); fr.offsetMax = new Vector2(-1f, -1f);
+
+            var btn = MakeButton(bg, null, preview);
+            if (!preview)
+            {
+                btn.onClick.AddListener(() => { if (icon.soldier != null && !DummySkill.IsDragging) UnitSelection.Select(icon.soldier); });
+                bg.gameObject.AddComponent<DummySkillDrag>().getCaster = () => icon.soldier;
+            }
             return icon;
         }
 
@@ -591,20 +590,12 @@ namespace CastleDefense
             waveText.text = "WAVE 1";
             callLabel.text = "START WAVE 1   +24 G";
             hintText.text = "";
-            if (rosterTitle != null) rosterTitle.text = "SOLDIERS   castle 4   out 0";
             for (int i = 0; i < eliteIcons.Count; i++)
             {
-                var ic = eliteIcons[i];
-                ic.label.text = "II  100%";
-                ic.skillBg.color = SkillOff;
-                ic.skillLabel.text = "SKILL";
+                eliteIcons[i].label.text = "SKILL\nDRAG";
+                eliteIcons[i].bg.color = SkillOn;
             }
-            for (int i = 0; i < soldierIcons.Count; i++)
-            {
-                bool show = i < 4;
-                soldierIcons[i].bg.gameObject.SetActive(show);
-                soldierIcons[i].label.text = "100%";
-            }
+            for (int i = 0; i < soldierIcons.Count; i++) soldierIcons[i].bg.gameObject.SetActive(i < 4);
         }
 
         // ---------- อัปเดตทุกเฟรม ----------
@@ -689,9 +680,9 @@ namespace CastleDefense
         void RefreshRoster()
         {
             var sm = SoldierManager.Instance;
-            if (rosterPanel == null || sm == null) return;
+            if (sm == null) return;
 
-            // Soldier II: เรียงตามลำดับที่ซื้อ (ตรงกับลำดับสกิล)
+            // S-Soldier: เรียงตามลำดับที่ซื้อ (ปุ่มสกิล 1 = ตัวแรก)
             DummySkill.Elites(tmp);
             float cd = DummySkill.Instance != null ? DummySkill.Instance.cooldown : 45f;
             for (int i = 0; i < eliteIcons.Count; i++)
@@ -699,24 +690,22 @@ namespace CastleDefense
                 var ic = eliteIcons[i];
                 Soldier s = i < tmp.Count ? tmp[i] : null;
                 ic.soldier = s;
+                ic.select.enabled = s != null && UnitSelection.Soldier == s;
                 if (s == null)
                 {
-                    ic.fill.enabled = false;
-                    ic.label.text = "II  -";
-                    ic.bg.color = new Color(0.1f, 0.1f, 0.1f, 0.5f);
-                    ic.select.enabled = false;
-                    ic.skillBg.color = SkillOff;
-                    ic.skillLabel.text = "SKILL";
+                    ic.fill.transform.parent.gameObject.SetActive(false);
+                    ic.label.text = "SKILL\n-";
+                    ic.bg.color = SkillOff;
                     continue;
                 }
-                ic.fill.enabled = true;
-                SetIcon(ic, s, sm.IsInCastle(s), "II  ");
                 float left = DummySkill.CooldownLeft(s);
-                if (left > 0f) ic.skillLabel.text = $"SKILL  {Mathf.CeilToInt(left)}s";
-                else if (!DummySkill.OnField(s)) ic.skillLabel.text = "SEND OUT";
-                else ic.skillLabel.text = "DRAG: SKILL";
-                ic.skillBg.color = DummySkill.CanCast(s) ? DummySkill.SkillColor
-                    : left > 0f ? Color.Lerp(DummySkill.SkillColor, SkillOff, Mathf.Clamp01(left / Mathf.Max(1f, cd)) * 0.6f + 0.4f)
+                ic.fill.transform.parent.gameObject.SetActive(true);
+                ic.fill.rectTransform.anchorMax = new Vector2(1f - Mathf.Clamp01(left / Mathf.Max(1f, cd)), 1f);
+                if (left > 0f) ic.label.text = $"SKILL\n{Mathf.CeilToInt(left)}s";
+                else if (!DummySkill.OnField(s)) ic.label.text = "SKILL\nSEND OUT";
+                else ic.label.text = "SKILL\nDRAG";
+                ic.bg.color = DummySkill.CanCast(s) ? SkillOn
+                    : left > 0f ? Color.Lerp(SkillOn, SkillOff, 0.45f)
                     : SkillOff;
             }
 
@@ -725,36 +714,27 @@ namespace CastleDefense
             tmp.AddRange(sm.ReserveOf(UnitKind.Soldier));
             tmp.Sort(ByHpDesc);
             int inCastle = tmp.Count;
-            int start = tmp.Count;
             tmp.AddRange(sm.DeployedOf(UnitKind.Soldier));
-            tmp.Sort(start, tmp.Count - start, Comparer<Soldier>.Create(ByHpDesc));
+            tmp.Sort(inCastle, tmp.Count - inCastle, Comparer<Soldier>.Create(ByHpDesc));
             for (int i = 0; i < soldierIcons.Count; i++)
             {
                 var ic = soldierIcons[i];
                 bool show = i < tmp.Count;
                 if (ic.bg.gameObject.activeSelf != show) ic.bg.gameObject.SetActive(show);
                 if (!show) { ic.soldier = null; continue; }
-                ic.soldier = tmp[i];
-                SetIcon(ic, tmp[i], i < inCastle, "");
+                var s = tmp[i];
+                ic.soldier = s;
+                bool home = i < inCastle;
+                float pct = Mathf.Clamp01(s.Health.Percent);
+                Color top = pct > 0.6f ? GreenTop : pct > 0.3f ? YellowTop : RedHpTop;
+                Color bottom = pct > 0.6f ? GreenBottom : pct > 0.3f ? YellowBottom : RedHpBottom;
+                if (!home) { top.a = 0.45f; bottom.a = 0.45f; } // ข้างนอก = จาง
+                ic.fill.fillAmount = FillInset + pct * (1f - 2f * FillInset); // ไส้อยู่ด้านในกรอบ (เว้นขอบรูป)
+                ic.fill.enabled = pct > 0.02f;
+                ic.fillGrad.Set(top, bottom);
+                ic.bg.color = home ? Color.white : new Color(1f, 1f, 1f, 0.6f);
+                ic.select.enabled = UnitSelection.Soldier == s;
             }
-
-            int eliteIn = 0, eliteOut = 0;
-            foreach (var ic in eliteIcons) if (ic.soldier != null) { if (sm.IsInCastle(ic.soldier)) eliteIn++; else eliteOut++; }
-            int total = tmp.Count + eliteIn + eliteOut;
-            int castle = inCastle + eliteIn;
-            rosterTitle.text = $"SOLDIERS   castle {castle}   out {total - castle}";
-        }
-
-        void SetIcon(Icon ic, Soldier s, bool inCastle, string tag)
-        {
-            float pct = Mathf.Clamp01(s.Health.Percent);
-            Color col = pct > 0.6f ? HpHigh : pct > 0.3f ? HpMid : HpLow;
-            ic.fill.rectTransform.anchorMax = new Vector2(pct, 1f);
-            ic.fill.color = inCastle ? col : new Color(col.r, col.g, col.b, 0.4f);
-            ic.bg.color = inCastle ? IconBg : new Color(0.1f, 0.1f, 0.1f, 0.5f);
-            ic.select.enabled = UnitSelection.Soldier == s;
-            int p = Mathf.RoundToInt(pct * 100f);
-            ic.label.text = inCastle ? $"{tag}{p}%" : $"{tag}OUT  {p}%";
         }
 
         void RefreshBuyCursor()

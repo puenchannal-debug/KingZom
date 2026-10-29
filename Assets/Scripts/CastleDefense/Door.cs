@@ -62,7 +62,8 @@ namespace CastleDefense
         void Awake()
         {
             Health = GetComponent<Health>();
-            renderers = GetComponentsInChildren<Renderer>();
+            // เฉพาะโมเดลที่แสดงอยู่ (โมเดลประตูเก่าถูกซ่อนไว้ ใช้ประตูวังใหม่ "PalaceDoor" แทน -> ดู PalaceDoorSwap)
+            renderers = System.Array.FindAll(GetComponentsInChildren<Renderer>(), r => r.enabled);
             colliders = GetComponentsInChildren<Collider>();
             Bounds b = MeshBounds(renderers);
             meshCenter = b.center;

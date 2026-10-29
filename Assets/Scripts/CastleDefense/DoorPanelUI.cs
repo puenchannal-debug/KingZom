@@ -15,13 +15,12 @@ namespace CastleDefense
         [Tooltip("ห่างจากขอบทางเดินออกไปกี่หน่วย")]
         public float gapFromLane = 1f;
 
-        static readonly Vector2 Size = new Vector2(250f, 218f);
-        static readonly Color PanelColor = new Color(0.05f, 0.05f, 0.08f, 0.85f);
-        static readonly Color OpenColor = new Color(0.2f, 0.6f, 0.3f);
-        static readonly Color CloseColor = new Color(0.55f, 0.35f, 0.15f);
-        static readonly Color RepairColor = new Color(0.2f, 0.45f, 0.85f);
-        static readonly Color MetalColor = new Color(0.5f, 0.55f, 0.62f);
-        static readonly Color Disabled = new Color(0.3f, 0.3f, 0.3f);
+        static readonly Vector2 Size = new Vector2(280f, 250f);
+        static readonly Color OpenColor = UiStyle.Green;
+        static readonly Color CloseColor = UiStyle.Orange;
+        static readonly Color RepairColor = UiStyle.Blue;
+        static readonly Color MetalColor = UiStyle.Steel;
+        static readonly Color Disabled = UiStyle.Disabled;
 
         public Door Selected { get; private set; }
 
@@ -35,9 +34,10 @@ namespace CastleDefense
 
         void Start() => Build();
 
+        // สไตล์ตามเทมเพลต Figma (UiStyle): พื้นลายคลื่น + ปุ่มกล่องขอบมน + ฟอนต์ Fredoka
         void Build()
         {
-            var bg = UiKit.NewImage(transform, "DoorPanel", PanelColor, true);
+            var bg = UiStyle.Panel(transform, "DoorPanel");
             root = bg.gameObject;
             UiKit.SetLayer(root, UiKit.LayerDoorPanel); // อยู่เหนือแถบทหาร / ร้านค้า
             bg.rectTransform.sizeDelta = Size;
@@ -45,45 +45,45 @@ namespace CastleDefense
             var t = bg.transform;
             var top = new Vector2(0.5f, 1f);
 
-            title = UiKit.NewText(t, "Title", "", 20, TextAnchor.MiddleCenter, Color.white);
-            UiKit.Place(title.rectTransform, top, top, new Vector2(-10f, -18f), new Vector2(Size.x - 50f, 26f));
+            title = UiStyle.GoldLabel(t, "Title", 20);
+            UiKit.Place(title.rectTransform, top, top, new Vector2(-12f, -22f), new Vector2(Size.x - 60f, 28f));
 
             // หลอด HP
             var hpBg = UiKit.NewImage(t, "HpBg", new Color(0f, 0f, 0f, 0.8f));
-            UiKit.Place(hpBg.rectTransform, top, top, new Vector2(0f, -38f), new Vector2(Size.x - 30f, 12f));
+            UiKit.Place(hpBg.rectTransform, top, top, new Vector2(0f, -48f), new Vector2(Size.x - 44f, 12f));
             hpFill = UiKit.NewImage(hpBg.transform, "Fill", new Color(0.3f, 0.85f, 0.3f));
             var fr = hpFill.rectTransform;
             fr.anchorMin = Vector2.zero; fr.anchorMax = Vector2.one; fr.pivot = new Vector2(0f, 0.5f);
             fr.offsetMin = new Vector2(2f, 2f); fr.offsetMax = new Vector2(-2f, -2f);
 
-            var toggle = UiKit.NewButton(t, "Toggle", OpenColor, out toggleBg);
-            UiKit.Place(toggleBg.rectTransform, top, top, new Vector2(0f, -78f), new Vector2(Size.x - 30f, 44f));
-            toggleLabel = UiKit.NewText(toggleBg.transform, "Label", "", 22, TextAnchor.MiddleCenter, Color.white);
+            var toggle = UiStyle.Button(t, "Toggle", OpenColor, out toggleBg);
+            UiKit.Place(toggleBg.rectTransform, top, top, new Vector2(0f, -70f), new Vector2(Size.x - 40f, 50f));
+            toggleLabel = UiStyle.Label(toggleBg.transform, "Label", 24);
             UiKit.Stretch(toggleLabel.rectTransform);
+            toggleLabel.rectTransform.anchoredPosition = new Vector2(0f, 2f);
             toggle.onClick.AddListener(() => { if (Selected != null) Selected.ToggleOpen(); });
-            UiHoverOutline.AddTo(toggleBg.gameObject);
 
-            var repair = UiKit.NewButton(t, "Repair", RepairColor, out repairBg);
-            UiKit.Place(repairBg.rectTransform, top, top, new Vector2(0f, -128f), new Vector2(Size.x - 30f, 44f));
-            repairLabel = UiKit.NewText(repairBg.transform, "Label", "", 20, TextAnchor.MiddleCenter, Color.white);
+            var repair = UiStyle.Button(t, "Repair", RepairColor, out repairBg);
+            UiKit.Place(repairBg.rectTransform, top, top, new Vector2(0f, -126f), new Vector2(Size.x - 40f, 50f));
+            repairLabel = UiStyle.Label(repairBg.transform, "Label", 20);
             UiKit.Stretch(repairLabel.rectTransform);
+            repairLabel.rectTransform.anchoredPosition = new Vector2(0f, 2f);
             repair.onClick.AddListener(() => { if (Selected != null && Economy.Instance != null) Economy.Instance.UseRepairKit(Selected); });
-            UiHoverOutline.AddTo(repairBg.gameObject);
 
             // ใส่ Metal Door (HP +100 / HP สูงสุด +100)
-            var metal = UiKit.NewButton(t, "Metal", MetalColor, out metalBg);
-            UiKit.Place(metalBg.rectTransform, top, top, new Vector2(0f, -178f), new Vector2(Size.x - 30f, 44f));
-            metalLabel = UiKit.NewText(metalBg.transform, "Label", "", 20, TextAnchor.MiddleCenter, Color.white);
+            var metal = UiStyle.Button(t, "Metal", MetalColor, out metalBg);
+            UiKit.Place(metalBg.rectTransform, top, top, new Vector2(0f, -182f), new Vector2(Size.x - 40f, 50f));
+            metalLabel = UiStyle.Label(metalBg.transform, "Label", 20);
             UiKit.Stretch(metalLabel.rectTransform);
+            metalLabel.rectTransform.anchoredPosition = new Vector2(0f, 2f);
             metal.onClick.AddListener(() => { if (Selected != null && Economy.Instance != null) Economy.Instance.UseMetalDoor(Selected); });
-            UiHoverOutline.AddTo(metalBg.gameObject);
 
             // ปุ่มปิด: วงกลมแดง + X
             var close = UiKit.NewButton(t, "Close", new Color(0.85f, 0.15f, 0.15f), out Image closeBg);
             closeBg.sprite = UiKit.LoadSprite("CastleDefense/UI/circle");
-            UiKit.Place(closeBg.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-6f, -6f), new Vector2(34f, 34f));
-            var x = UiKit.NewText(closeBg.transform, "X", "X", 20, TextAnchor.MiddleCenter, Color.white);
-            x.fontStyle = FontStyle.Bold;
+            UiKit.Place(closeBg.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-10f, -10f), new Vector2(36f, 36f));
+            var x = UiStyle.Label(closeBg.transform, "X", 20, 2f);
+            x.text = "X";
             UiKit.Stretch(x.rectTransform);
             close.onClick.AddListener(() => Select(null));
             UiHoverOutline.AddTo(closeBg.gameObject);
