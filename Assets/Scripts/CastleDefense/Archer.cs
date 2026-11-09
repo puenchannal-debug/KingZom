@@ -119,6 +119,7 @@ namespace CastleDefense
             Vector3 from = transform.position + Vector3.up * shootHeight * transform.lossyScale.y;
             if (kind == UnitKind.FrostArcher) Arrow.Shoot(from, z, damage, arrowSpeed, slowFactor, slowDuration);
             else Arrow.Shoot(from, z, damage, arrowSpeed);
+            UnitAnimator.Attack(this);
             CombatVfx.AttackRing(transform.position, attackRingRadius);
         }
 

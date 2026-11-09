@@ -172,6 +172,7 @@ namespace CastleDefense
                 if (cooldown <= 0f)
                 {
                     door.Health.TakeDamage(attackDamage);
+                    UnitAnimator.Attack(this);
                     cooldown = AttackCooldown;
                     CombatVfx.AttackRing(transform.position, attackRingRadius);
                 }
@@ -214,6 +215,7 @@ namespace CastleDefense
             if (toTarget.magnitude <= attackRange && cooldown <= 0f)
             {
                 s.Health.TakeDamage(attackDamage);
+                UnitAnimator.Attack(this);
                 cooldown = AttackCooldown;
                 CombatVfx.AttackRing(transform.position, attackRingRadius);
             }

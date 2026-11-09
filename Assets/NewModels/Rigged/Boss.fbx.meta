@@ -1,0 +1,722 @@
+fileFormatVersion: 2
+guid: 249f6aa251746b04cad82559987bb61a
+ModelImporter:
+  serializedVersion: 24600
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Material.002
+    second: {fileID: 2100000, guid: 958c5f5523513184cb98119b81cc568c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Material.017
+    second: {fileID: 2100000, guid: af59d4cb504ce454ca6a887500f9946d, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations:
+    - serializedVersion: 16
+      name: Idle
+      takeName: Idle
+      internalID: -3100369314251171874
+      firstFrame: 0
+      lastFrame: 60
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 1
+      loopBlend: 0
+      loopBlendOrientation: 1
+      loopBlendPositionY: 1
+      loopBlendPositionXZ: 1
+      keepOriginalOrientation: 1
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 1
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 1
+      - path: KZ_Boss
+        weight: 1
+      - path: KZ_Boss_Rig
+        weight: 1
+      - path: KZ_Boss_Rig/Hips
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg/LeftLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg/LeftLeg/LeftFoot
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToeBase
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg/RightLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg/RightLeg/RightFoot
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg/RightLeg/RightFoot/RightToeBase
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder/LeftArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder/LeftArm/LeftForeArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder/LeftArm/LeftForeArm/LeftHand
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/Neck
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/Neck/Head
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder/RightArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder/RightArm/RightForeArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder/RightArm/RightForeArm/RightHand
+        weight: 1
+      maskType: 0
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: Walk
+      takeName: Walk
+      internalID: 2667949614841947897
+      firstFrame: 0
+      lastFrame: 32
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 1
+      loopBlend: 0
+      loopBlendOrientation: 1
+      loopBlendPositionY: 1
+      loopBlendPositionXZ: 1
+      keepOriginalOrientation: 1
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 1
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 1
+      - path: KZ_Boss
+        weight: 1
+      - path: KZ_Boss_Rig
+        weight: 1
+      - path: KZ_Boss_Rig/Hips
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg/LeftLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg/LeftLeg/LeftFoot
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToeBase
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg/RightLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg/RightLeg/RightFoot
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg/RightLeg/RightFoot/RightToeBase
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder/LeftArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder/LeftArm/LeftForeArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder/LeftArm/LeftForeArm/LeftHand
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/Neck
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/Neck/Head
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder/RightArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder/RightArm/RightForeArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder/RightArm/RightForeArm/RightHand
+        weight: 1
+      maskType: 0
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: Attack
+      takeName: Attack
+      internalID: 6720303635017113406
+      firstFrame: 0
+      lastFrame: 26
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 1
+      loopBlendPositionY: 1
+      loopBlendPositionXZ: 1
+      keepOriginalOrientation: 1
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 1
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 1
+      - path: KZ_Boss
+        weight: 1
+      - path: KZ_Boss_Rig
+        weight: 1
+      - path: KZ_Boss_Rig/Hips
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg/LeftLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg/LeftLeg/LeftFoot
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToeBase
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg/RightLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg/RightLeg/RightFoot
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg/RightLeg/RightFoot/RightToeBase
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder/LeftArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder/LeftArm/LeftForeArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder/LeftArm/LeftForeArm/LeftHand
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/Neck
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/Neck/Head
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder/RightArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder/RightArm/RightForeArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder/RightArm/RightForeArm/RightHand
+        weight: 1
+      maskType: 0
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: Die
+      takeName: Die
+      internalID: -4630339522487117836
+      firstFrame: 0
+      lastFrame: 36
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 1
+      loopBlendPositionY: 1
+      loopBlendPositionXZ: 1
+      keepOriginalOrientation: 1
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 1
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 1
+      - path: KZ_Boss
+        weight: 1
+      - path: KZ_Boss_Rig
+        weight: 1
+      - path: KZ_Boss_Rig/Hips
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg/LeftLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg/LeftLeg/LeftFoot
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToeBase
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg/RightLeg
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg/RightLeg/RightFoot
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/RightUpLeg/RightLeg/RightFoot/RightToeBase
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder/LeftArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder/LeftArm/LeftForeArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/LeftShoulder/LeftArm/LeftForeArm/LeftHand
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/Neck
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/Neck/Head
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder/RightArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder/RightArm/RightForeArm
+        weight: 1
+      - path: KZ_Boss_Rig/Hips/Spine/Spine1/RightShoulder/RightArm/RightForeArm/RightHand
+        weight: 1
+      maskType: 0
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human:
+    - boneName: Hips
+      humanName: Hips
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftUpLeg
+      humanName: LeftUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightUpLeg
+      humanName: RightUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftLeg
+      humanName: LeftLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightLeg
+      humanName: RightLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftFoot
+      humanName: LeftFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightFoot
+      humanName: RightFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Spine
+      humanName: Spine
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Spine1
+      humanName: Chest
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Neck
+      humanName: Neck
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Head
+      humanName: Head
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftShoulder
+      humanName: LeftShoulder
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightShoulder
+      humanName: RightShoulder
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftArm
+      humanName: LeftUpperArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightArm
+      humanName: RightUpperArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftForeArm
+      humanName: LeftLowerArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightForeArm
+      humanName: RightLowerArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHand
+      humanName: LeftHand
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHand
+      humanName: RightHand
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftToeBase
+      humanName: LeftToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightToeBase
+      humanName: RightToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    skeleton:
+    - name: Boss(Clone)
+      parentName: 
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: KZ_Boss
+      parentName: Boss(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+      scale: {x: 1, y: 1, z: 1}
+    - name: KZ_Boss_Rig
+      parentName: Boss(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Hips
+      parentName: KZ_Boss_Rig
+      position: {x: -0, y: 0.2, z: 2.3}
+      rotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
+      scale: {x: 1, y: 0.9999999, z: 0.9999999}
+    - name: Spine
+      parentName: Hips
+      position: {x: -0, y: 0.9000001, z: 0}
+      rotation: {x: -0, y: -0, z: -0, w: 1}
+      scale: {x: 1.0000001, y: 1, z: 0.9999999}
+    - name: Spine1
+      parentName: Spine
+      position: {x: -0.000000037244533, y: 1.1000006, z: -0.00000010424992}
+      rotation: {x: 0.074376315, y: -0, z: -0, w: 0.9972303}
+      scale: {x: 1, y: 0.99999994, z: 0.99999994}
+    - name: Neck
+      parentName: Spine1
+      position: {x: -0, y: 2.0223749, z: -0.000000026077032}
+      rotation: {x: 0.13426057, y: -0.00000005324047, z: -0.0000000072133997, w: 0.9909461}
+      scale: {x: 1, y: 1, z: 0.99999994}
+    - name: Head
+      parentName: Neck
+      position: {x: 0.000000022727008, y: 0.98488533, z: 0.00000029616058}
+      rotation: {x: -0.14087822, y: -0.000000040112244, z: 0.000000020845759, w: 0.990027}
+      scale: {x: 1, y: 0.9999997, z: 1.0000001}
+    - name: LeftShoulder
+      parentName: Spine1
+      position: {x: -0.39999995, y: 1.977872, z: -0.2966809}
+      rotation: {x: -0.052592, y: 0.052592, z: 0.70514834, w: 0.70514834}
+      scale: {x: 0.9999999, y: 1, z: 0.9999999}
+    - name: LeftArm
+      parentName: LeftShoulder
+      position: {x: 0.0000006854534, y: 0.99999994, z: -0.000000107102096}
+      rotation: {x: 0.0018809657, y: 0.0032966353, z: 0.0317816, w: 0.9994877}
+      scale: {x: 1.0000002, y: 0.9999997, z: 1.0000005}
+    - name: LeftForeArm
+      parentName: LeftArm
+      position: {x: -0.000000059604645, y: 1.7895529, z: 0.00000017881393}
+      rotation: {x: 0.0073432354, y: 0.0018096099, z: 0.0071995305, w: 0.99994546}
+      scale: {x: 1.0000008, y: 1.0000005, z: 1.0000002}
+    - name: LeftHand
+      parentName: LeftForeArm
+      position: {x: 0.00000035762787, y: 1.752141, z: 0.00000023841858}
+      rotation: {x: -0.003568153, y: 0.0027564827, z: 0.051444042, w: 0.9986657}
+      scale: {x: 0.9999998, y: 0.99999976, z: 0.9999999}
+    - name: RightShoulder
+      parentName: Spine1
+      position: {x: 0.4, y: 1.9778719, z: -0.29668078}
+      rotation: {x: -0.052592, y: -0.052592, z: -0.70514834, w: 0.70514834}
+      scale: {x: 0.9999999, y: 1, z: 0.9999999}
+    - name: RightArm
+      parentName: RightShoulder
+      position: {x: 0.00000017881393, y: 1.0000001, z: -0.000000011175871}
+      rotation: {x: 0.0018810327, y: -0.0032966651, z: -0.031781662, w: 0.9994877}
+      scale: {x: 1.0000001, y: 0.99999964, z: 1.0000004}
+    - name: RightForeArm
+      parentName: RightArm
+      position: {x: 0.00000025331974, y: 1.7895534, z: 0}
+      rotation: {x: -0.0073431632, y: 0.001809623, z: 0.0071996185, w: -0.99994546}
+      scale: {x: 1.000001, y: 1.0000004, z: 1.0000004}
+    - name: RightHand
+      parentName: RightForeArm
+      position: {x: -0.00000047683716, y: 1.7521414, z: 0.0000006556511}
+      rotation: {x: -0.003568153, y: -0.0027564827, z: -0.051444042, w: 0.9986657}
+      scale: {x: 0.9999996, y: 1, z: 1}
+    - name: LeftUpLeg
+      parentName: Hips
+      position: {x: -1.05, y: 0, z: 0}
+      rotation: {x: 0.000000043711395, y: -0, z: 1, w: 1.7763568e-15}
+      scale: {x: 1, y: 1, z: 1}
+    - name: LeftLeg
+      parentName: LeftUpLeg
+      position: {x: -0.000000017484556, y: 1.0999999, z: -0.0000000023869475}
+      rotation: {x: -0.029310552, y: -0.0008612928, z: 0.029361034, w: 0.9991387}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1}
+    - name: LeftFoot
+      parentName: LeftLeg
+      position: {x: -0.0000001246226, y: 0.85293615, z: -0.0000000060535967}
+      rotation: {x: 0.46705753, y: -0.012179059, z: -0.026729751, w: 0.883739}
+      scale: {x: 1.0000005, y: 1.0000002, z: 0.9999999}
+    - name: LeftToeBase
+      parentName: LeftFoot
+      position: {x: 0.000000042032436, y: 0.44204068, z: 0.00000000213889}
+      rotation: {x: 0.32265896, y: -0.000000068917856, z: 0.000000022351736, w: 0.94651526}
+      scale: {x: 0.9999998, y: 1, z: 0.9999999}
+    - name: RightUpLeg
+      parentName: Hips
+      position: {x: 1.05, y: 0, z: 0}
+      rotation: {x: 0.000000043711395, y: -0, z: 1, w: 1.7763568e-15}
+      scale: {x: 1, y: 1, z: 1}
+    - name: RightLeg
+      parentName: RightUpLeg
+      position: {x: -0.000000017484556, y: 1.0999999, z: 0.0000000023869475}
+      rotation: {x: -0.029310556, y: 0.00086138013, z: -0.02936103, w: 0.9991387}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1}
+    - name: RightFoot
+      parentName: RightLeg
+      position: {x: 0.0000001245644, y: 0.85293615, z: -0.0000000062864274}
+      rotation: {x: 0.46705753, y: 0.01217919, z: 0.026729818, w: 0.883739}
+      scale: {x: 1.0000005, y: 1.0000001, z: 0.9999999}
+    - name: RightToeBase
+      parentName: RightFoot
+      position: {x: -0.000000019374268, y: 0.44204068, z: -0.000000001077737}
+      rotation: {x: 0.32265896, y: -0.00000007450579, z: 0.000000025145704, w: 0.94651526}
+      scale: {x: 0.9999998, y: 1, z: 0.9999999}
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 3
+  humanoidOversampling: 1
+  avatarSetup: 1
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
