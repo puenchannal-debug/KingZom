@@ -17,15 +17,19 @@ namespace CastleDefense
         [Min(1)] public int maxSlots = 4;
         [Tooltip("ทุกประเภทที่แสดงในหน้านี้")]
         public UnitKind[] availableKinds = { UnitKind.Soldier, UnitKind.Archer, UnitKind.FrostArcher, UnitKind.Bomber, UnitKind.Elite };
-        [Tooltip("ประเภทที่ยังล็อกใน LEVEL 1 (ด่าน 2 และ Endless ใช้ได้ทุกตัว)")]
+        [Tooltip("ประเภทที่ใช้ได้ใน LEVEL 1 (Introduction)")]
+        public UnitKind[] allowedInIntro = { UnitKind.Soldier };
+        [Tooltip("ประเภทที่ยังล็อกใน LEVEL 2 (ด่าน 3 และ Endless ใช้ได้ทุกตัว)")]
         public UnitKind[] lockedInLevel1 = { UnitKind.Bomber, UnitKind.Elite, UnitKind.FrostArcher };
         // TODO ด่าน 3: ย้าย Soldier II (Elite) ไปปลดล็อกที่ด่าน 3 (ตอนนี้เปิดให้ลองในด่าน 2 ไปก่อน)
 
         /// ใช้ประเภทนี้ในโหมดที่เลือกอยู่ได้ไหม
-        public bool IsUnlocked(UnitKind k) => GameSession.Mode != GameMode.Level1 || Array.IndexOf(lockedInLevel1, k) < 0;
+        public bool IsUnlocked(UnitKind k) =>
+            GameSession.Mode == GameMode.Level1 ? Array.IndexOf(allowedInIntro, k) >= 0 :
+            GameSession.Mode == GameMode.Level2 ? Array.IndexOf(lockedInLevel1, k) < 0 : true;
 
-        static readonly GameMode[] Modes = { GameMode.Level1, GameMode.Level2, GameMode.Endless };
-        static string ModeLabel(GameMode m) => m == GameMode.Level1 ? "LEVEL 1" : m == GameMode.Level2 ? "LEVEL 2" : "ENDLESS";
+        static readonly GameMode[] Modes = { GameMode.Level1, GameMode.Level2, GameMode.Level3, GameMode.Endless };
+        static string ModeLabel(GameMode m) => m == GameMode.Endless ? "ENDLESS" : "LEVEL " + GameSession.LevelNumber(m);
 
         public bool IsConfirmed { get; private set; }
         public IReadOnlyList<UnitKind> Selected => selected;
@@ -157,7 +161,7 @@ namespace CastleDefense
             {
                 var mode = Modes[i];
                 var bg = UiTheme.Box(t, "Mode_" + mode, UiTheme.Wood, TabLine, 9f, true);
-                UiKit.Place(bg.rectTransform, top, top, new Vector2((i - 1) * (TabW + TabGap), -202f), new Vector2(TabW, TabH));
+                UiKit.Place(bg.rectTransform, top, top, new Vector2((i - (Modes.Length - 1) * 0.5f) * (TabW + TabGap), -202f), new Vector2(TabW, TabH));
                 UiTheme.HardShadow(bg, 6f, UiTheme.Night);
                 var btn = bg.gameObject.AddComponent<Button>();
                 btn.targetGraphic = bg;
@@ -313,7 +317,7 @@ namespace CastleDefense
                 bool open = GameSession.IsModeUnlocked(Modes[i]);
                 bool on = GameSession.Mode == Modes[i];
                 UiTheme.SetBox(modeBgs[i], on ? UiTheme.Jade : open ? UiTheme.Wood : UiTheme.Night, on ? UiTheme.GoldText : open ? TabLine : UiTheme.Line);
-                modeTexts[i].text = open ? ModeLabel(Modes[i]) : ModeLabel(Modes[i]) + "  (clear Level 1)";
+                modeTexts[i].text = open ? ModeLabel(Modes[i]) : ModeLabel(Modes[i]) + $"  (clear Level {GameSession.LevelNumber(Modes[i]) - 1})";
                 modeTexts[i].fontSize = open ? 27 : 20;
                 modeTexts[i].color = on ? UiTheme.Cream : open ? UiTheme.Hex("CDBB98") : UiTheme.Muted;
             }

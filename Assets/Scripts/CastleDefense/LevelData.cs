@@ -6,8 +6,9 @@ namespace CastleDefense
 {
     public enum GameMode
     {
-        Level1,   // 5 wave ออกแบบไว้แล้ว รอดครบ = ชนะ
-        Level2,   // 5 wave ซอมบี้เยอะขึ้น + Tank (ต้องชนะด่าน 1 ก่อน)
+        Level1,   // Introduction: 3 wave ซอมบี้ธรรมดาอย่างเดียว ใช้ได้แค่ Soldier
+        Level2,   // 5 wave ธรรมดา + Tank (เดิมคือด่าน 1) ต้องชนะด่าน 1 ก่อน
+        Level3,   // 5 wave ธรรมดา + ระเบิด + Tank (เดิมคือด่าน 2) ต้องชนะด่าน 2 ก่อน
         Endless,  // wave ไม่รู้จบ (สูตร 15 + n)
     }
 
@@ -26,9 +27,9 @@ namespace CastleDefense
         /// ด่านสูงสุดที่ชนะแล้ว (บันทึกไว้ในเครื่อง ปิดเกมแล้วยังอยู่) 0 = ยังไม่ชนะด่านไหน
         public static int ClearedLevel => PlayerPrefs.GetInt(ClearedKey, 0);
 
-        public static int LevelNumber(GameMode m) => m == GameMode.Level1 ? 1 : m == GameMode.Level2 ? 2 : 0;
+        public static int LevelNumber(GameMode m) => m == GameMode.Level1 ? 1 : m == GameMode.Level2 ? 2 : m == GameMode.Level3 ? 3 : 0;
 
-        /// เล่นด่านนี้ได้ไหม (ด่าน 2 ต้องชนะด่าน 1 ก่อน / Endless เล่นได้ตลอด)
+        /// เล่นด่านนี้ได้ไหม (ต้องชนะด่านก่อนหน้า / Endless เล่นได้ตลอด)
         /// ใน Unity Editor ปลดล็อกทุกด่านไว้ให้เทสต์ (build เว็บยังต้องชนะด่านก่อนหน้า)
         public static bool UnlockAllForTesting => Application.isEditor;
 
@@ -39,6 +40,7 @@ namespace CastleDefense
         {
             next = m;
             if (m == GameMode.Level1) { next = GameMode.Level2; return true; }
+            if (m == GameMode.Level2) { next = GameMode.Level3; return true; }
             return false;
         }
 

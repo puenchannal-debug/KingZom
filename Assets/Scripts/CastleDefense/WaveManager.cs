@@ -55,10 +55,14 @@ namespace CastleDefense
         [Min(0.1f)] public float tankSize = 1.5f;
         public Color tankColor = new Color(0.25f, 0.55f, 1f);
 
-        [Header("Level 1")]
+        [Header("Level 1 (Introduction)")]
+        public WaveDef[] introWaves = DefaultIntro();
+
+        // ชื่อตัวแปรคงเดิมเพื่อเก็บค่าที่ตั้งไว้ในซีน: levelOne = ด่าน 2 / levelTwoWaves = ด่าน 3
+        [Header("Level 2 (เดิมคือด่าน 1)")]
         public WaveDef[] levelOne = DefaultLevel1();
 
-        [Header("Level 2")]
+        [Header("Level 3 (เดิมคือด่าน 2)")]
         public WaveDef[] levelTwoWaves = DefaultLevel2();
         [Tooltip("ประตูละไม่เกินกี่ตัวต่อรอบ")]
         [Min(1)] public int groupSize = 4;
@@ -95,7 +99,7 @@ namespace CastleDefense
         /// จำนวน wave ทั้งหมด (0 = Endless)
         public int TotalWaves => LevelWaves != null ? LevelWaves.Length : 0;
         /// wave ของด่านที่เล่นอยู่ (Endless = null)
-        public WaveDef[] LevelWaves => Mode == GameMode.Level1 ? levelOne : Mode == GameMode.Level2 ? levelTwoWaves : null;
+        public WaveDef[] LevelWaves => Mode == GameMode.Level1 ? introWaves : Mode == GameMode.Level2 ? levelOne : Mode == GameMode.Level3 ? levelTwoWaves : null;
         public int RemainingToSpawn { get; private set; }
         public int AliveCount => Zombie.All.Count;
         public float NextWaveTimer { get; private set; }
@@ -118,7 +122,16 @@ namespace CastleDefense
             return true;
         }
 
-        /// ด่าน 1: ซอมบี้ธรรมดา 3 wave แรก แล้ว Tank มาเพิ่ม 2 wave หลัง (ไม่มีซอมบี้ระเบิด)
+        /// ด่าน 1 (Introduction): ซอมบี้ธรรมดาอย่างเดียว 3 wave ปล่อยห่างๆ สอนเล่น
+        public static WaveDef[] DefaultIntro() => new[]
+        {
+            //           ปกติ ระเบิด Tank  กลาง  ซ้าย   ขวา   ถี่    พักรอบ
+            new WaveDef(3,  0, 0, true, false, false, 1.5f, 6f),  // ส่งทหารออกไปตี
+            new WaveDef(4,  0, 0, true, false, false, 1.5f, 6f),  // ซื้อทหารเพิ่ม / ปิดประตูถ่วงเวลา
+            new WaveDef(6,  0, 0, true, true,  false, 1.5f, 6f),  // แบ่งทหาร 2 ทาง / ลองตีกระดิ่ง
+        };
+
+        /// ด่าน 2 (เดิมด่าน 1): ซอมบี้ธรรมดา 3 wave แรก แล้ว Tank มาเพิ่ม 2 wave หลัง (ไม่มีซอมบี้ระเบิด)
         public static WaveDef[] DefaultLevel1() => new[]
         {
             //           ปกติ ระเบิด Tank  กลาง  ซ้าย   ขวา   ถี่    พักรอบ
@@ -129,7 +142,7 @@ namespace CastleDefense
             new WaveDef(10, 0, 2, true, true,  true,  0.9f, 5f),  // wave สุดท้าย
         };
 
-        /// ด่าน 2: Tank ที่ wave 3-5 (wave 5 สองตัว) / ซอมบี้ระเบิด wave 3-5
+        /// ด่าน 3 (เดิมด่าน 2): Tank ที่ wave 3-5 (wave 5 สองตัว) / ซอมบี้ระเบิด wave 3-5
         public static WaveDef[] DefaultLevel2() => new[]
         {
             //           ปกติ ระเบิด Tank  กลาง  ซ้าย   ขวา   ถี่    พักรอบ
