@@ -5194,6 +5194,31 @@ MonoBehaviour:
   tankReward: 12
   tankSize: 1.5
   tankColor: {r: 0.25, g: 0.55, b: 1, a: 1}
+  introWaves:
+  - normal: 3
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 0
+    fromRight: 0
+    spawnInterval: 1.5
+    roundDelay: 6
+  - normal: 4
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 0
+    fromRight: 0
+    spawnInterval: 1.5
+    roundDelay: 6
+  - normal: 6
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 0
+    spawnInterval: 1.5
+    roundDelay: 6
   levelOne:
   - normal: 4
     bombers: 0

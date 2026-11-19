@@ -271,26 +271,26 @@ namespace CastleDefense
         // ---------- Level ----------
         IEnumerator RunLevelWave(WaveDef def)
         {
-            var queue = BuildQueue(def.normal, def.bombers, def.tanks);
+            // Queue (FIFO): ตัวที่อยู่หัวแถวออกก่อน ใช้ Dequeue ดึงทีละตัว
+            var queue = new Queue<ZombieType>(BuildQueue(def.normal, def.bombers, def.tanks));
             RemainingToSpawn = queue.Count;
             Debug.Log($"[WaveManager] Wave {CurrentWave}/{TotalWaves}: {def.normal} normal + {def.bombers} bomber + {def.tanks} tank");
             var gates = GatesOf(def);
 
-            int qi = 0;
-            while (qi < queue.Count)
+            while (queue.Count > 0)
             {
                 // 1 รอบ: ทุกประตูปล่อยพร้อมกัน ประตูละไม่เกิน groupSize ตัว
-                for (int k = 0; k < groupSize && qi < queue.Count; k++)
+                for (int k = 0; k < groupSize && queue.Count > 0; k++)
                 {
                     foreach (var g in gates)
                     {
-                        if (qi >= queue.Count) break;
-                        SpawnZombie(g, queue[qi++]);
+                        if (queue.Count == 0) break;
+                        SpawnZombie(g, queue.Dequeue());
                         RemainingToSpawn--;
                     }
                     yield return new WaitForSeconds(def.spawnInterval);
                 }
-                if (qi < queue.Count) yield return new WaitForSeconds(def.roundDelay);
+                if (queue.Count > 0) yield return new WaitForSeconds(def.roundDelay);
             }
         }
 
@@ -300,12 +300,11 @@ namespace CastleDefense
             int total = ZombiesForWave(CurrentWave, baseCount, perWave);
             int bombers = CurrentWave >= 3 ? CurrentWave / 3 : 0;
             int tanks = CurrentWave >= 5 ? CurrentWave / 5 : 0;
-            var queue = BuildQueue(Mathf.Max(0, total - bombers - tanks), bombers, tanks);
+            var queue = new Queue<ZombieType>(BuildQueue(Mathf.Max(0, total - bombers - tanks), bombers, tanks));
             RemainingToSpawn = queue.Count;
             Debug.Log($"[WaveManager] Endless wave {CurrentWave}: {queue.Count} zombies ({bombers} bomber, {tanks} tank)");
 
-            int qi = 0;
-            while (qi < queue.Count)
+            while (queue.Count > 0)
             {
                 // สุ่มเปิด 2-3 ประตู: 2 ประตู -> ประตูละ 5-7 ตัว, 3 ประตู -> ประตูละ 3-5 ตัว
                 int gateCount = Mathf.Min(Random.Range(2, 4), spawnPoints.Length);
@@ -320,13 +319,13 @@ namespace CastleDefense
                     counts[i] = gateCount >= 3 ? Random.Range(3, 6) : Random.Range(5, 8);
                     max = Mathf.Max(max, counts[i]);
                 }
-                for (int k = 0; k < max && qi < queue.Count; k++)
+                for (int k = 0; k < max && queue.Count > 0; k++)
                 {
-                    for (int i = 0; i < gateCount && qi < queue.Count; i++)
-                        if (k < counts[i]) { SpawnZombie(gates[i], queue[qi++]); RemainingToSpawn--; }
+                    for (int i = 0; i < gateCount && queue.Count > 0; i++)
+                        if (k < counts[i]) { SpawnZombie(gates[i], queue.Dequeue()); RemainingToSpawn--; }
                     yield return new WaitForSeconds(spawnInterval);
                 }
-                if (qi < queue.Count) yield return new WaitForSeconds(timeBetweenRounds);
+                if (queue.Count > 0) yield return new WaitForSeconds(timeBetweenRounds);
             }
         }
 
