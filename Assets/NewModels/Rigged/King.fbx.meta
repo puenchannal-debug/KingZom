@@ -28,12 +28,12 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Material.010
-    second: {fileID: 2100000, guid: 563c5f2bcfe690c4eb970e21df0939db, type: 2}
+    second: {fileID: 2100000, guid: 82a01ce363a84bc6aae18dcc4bf69845, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Material.015
-    second: {fileID: 2100000, guid: 2e77442e92910934d96a190cf2b8fc80, type: 2}
+    second: {fileID: 2100000, guid: 1c5c0c07647a4ee1ab460bafa44d2c90, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

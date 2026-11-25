@@ -163,7 +163,7 @@ namespace CastleDefense
             var mouse = Mouse.current;
             var cam = Camera.main;
             bool blocked = mouse == null || cam == null || PauseMenu.IsOpen
-                || ArcherPlacer.IsPlacing || BomberDeploy.IsDragging || DummySkill.IsDragging
+                || ArcherPlacer.IsPlacing || BomberDeploy.IsDragging || DummySkill.IsDragging || BarracksController.IsTargeting
                 || (LoadoutScreen.Instance != null && !LoadoutScreen.Instance.IsConfirmed)
                 || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject());
 

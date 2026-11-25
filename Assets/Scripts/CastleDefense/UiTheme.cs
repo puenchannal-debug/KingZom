@@ -131,6 +131,34 @@ namespace CastleDefense
             return img;
         }
 
+        static Sprite whiteSprite;
+
+        /// แถบชาร์จไล่จากล่างขึ้นบน เต็มพื้นที่ในกล่อง (มุมโค้งเท่ากรอบพอดี ไม่มีขอบดำคั่น)
+        /// ใช้ .fillAmount ของรูปที่คืนมาเหมือนเดิม
+        public static Image ChargeFill(Image box, Color color)
+        {
+            // ตัวตัดขอบ: รูปขอบมนแบบเดียวกับกล่อง ซ่อนตัวเอง แต่ตัดของข้างในให้มุมโค้งตาม
+            var maskImg = UiKit.NewImage(box.transform, "ChargeMask", Color.white);
+            maskImg.sprite = box.sprite;
+            maskImg.type = Image.Type.Sliced;
+            maskImg.pixelsPerUnitMultiplier = box.pixelsPerUnitMultiplier;
+            maskImg.raycastTarget = false;
+            UiKit.Stretch(maskImg.rectTransform);
+            maskImg.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            maskImg.transform.SetSiblingIndex(0); // อยู่ใต้เส้นกรอบทอง
+
+            if (whiteSprite == null)
+                whiteSprite = UnityEngine.Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
+            var fill = UiKit.NewImage(maskImg.transform, "Charge", color);
+            fill.sprite = whiteSprite;
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Vertical;
+            fill.fillOrigin = (int)Image.OriginVertical.Bottom;
+            fill.raycastTarget = false;
+            UiKit.Stretch(fill.rectTransform);
+            return fill;
+        }
+
         /// เปลี่ยนสีกล่องที่สร้างด้วย Box
         public static void SetBox(Image box, Color fill, Color line)
         {

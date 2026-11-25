@@ -561,7 +561,7 @@ namespace CastleDefense
         void BuildRoster(bool preview)
         {
             var sm = SoldierManager.Instance != null ? SoldierManager.Instance : FindSoldierManager(preview);
-            int n = sm != null ? sm.maxSoldiers + sm.eliteLimit : 12;
+            int n = sm != null ? sm.maxSoldiers + sm.sSoldierMax : 12;
 
             const float roof = 39f;
             UiTheme.RoofPanel(root, "SoldierRoster", roof, UiTheme.Wood, out var box);
@@ -647,13 +647,7 @@ namespace CastleDefense
             s.glow.effectColor = new Color(UiTheme.Jade.r, UiTheme.Jade.g, UiTheme.Jade.b, 0.8f);
             s.glow.effectDistance = new Vector2(3f, -3f);
 
-            s.charge = UiKit.NewImage(s.bg.transform, "Charge", UiTheme.Jade);
-            s.charge.sprite = UiTheme.Sprite("round");
-            s.charge.type = Image.Type.Filled;
-            s.charge.fillMethod = Image.FillMethod.Vertical;
-            s.charge.fillOrigin = (int)Image.OriginVertical.Bottom;
-            UiKit.Stretch(s.charge.rectTransform, 3f);
-            s.charge.transform.SetSiblingIndex(0);
+            s.charge = UiTheme.ChargeFill(s.bg, UiTheme.Jade);
 
             var icon = UiTheme.Icon(s.bg.transform, "Icon", "skill", Color.white);
             UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 7f), new Vector2(42f, 42f));
@@ -707,7 +701,7 @@ namespace CastleDefense
                 switch (c.kind)
                 {
                     case UnitKind.Soldier: if (sm != null) { max = sm.maxSoldiers; price = sm.soldierPrice; } break;
-                    case UnitKind.Elite: if (sm != null) { max = sm.eliteLimit; price = sm.eliteCost; } break;
+                    case UnitKind.Elite: if (sm != null) { max = sm.sSoldierMax; price = sm.eliteCost; } break;
                     case UnitKind.Bomber: if (sm != null) { max = sm.bomberLimit; price = sm.bomberPriceGold; } break;
                     case UnitKind.Archer: if (ap != null) { max = ap.maxArchers; price = ap.archerPrice; } break;
                     case UnitKind.FrostArcher: if (ap != null) { max = ap.maxFrost; price = ap.frostPrice; } break;

@@ -704,6 +704,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CastleDefense.Economy
   startGold: 80
   startGoldLevel2: 100
+  startGoldLevel5: 150
   repairKitPrice: 30
   startingRepairKits: 1
   repairPercent: 1
@@ -5201,6 +5202,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 0
     fromRight: 0
+    fromExtra: 0
     spawnInterval: 1.5
     roundDelay: 6
   - normal: 4
@@ -5209,6 +5211,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 0
     fromRight: 0
+    fromExtra: 0
     spawnInterval: 1.5
     roundDelay: 6
   - normal: 6
@@ -5217,6 +5220,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 0
+    fromExtra: 0
     spawnInterval: 1.5
     roundDelay: 6
   levelOne:
@@ -5226,6 +5230,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 0
     fromRight: 0
+    fromExtra: 0
     spawnInterval: 1.2
     roundDelay: 6
   - normal: 6
@@ -5234,6 +5239,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 0
+    fromExtra: 0
     spawnInterval: 1.1
     roundDelay: 6
   - normal: 8
@@ -5242,6 +5248,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 1
+    fromExtra: 0
     spawnInterval: 1
     roundDelay: 6
   - normal: 8
@@ -5250,6 +5257,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 1
+    fromExtra: 0
     spawnInterval: 1
     roundDelay: 6
   - normal: 10
@@ -5258,6 +5266,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 1
+    fromExtra: 0
     spawnInterval: 0.9
     roundDelay: 5
   levelTwoWaves:
@@ -5267,6 +5276,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 0
+    fromExtra: 0
     spawnInterval: 1
     roundDelay: 6
   - normal: 8
@@ -5275,6 +5285,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 0
     fromRight: 1
+    fromExtra: 0
     spawnInterval: 0.9
     roundDelay: 6
   - normal: 9
@@ -5283,6 +5294,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 1
+    fromExtra: 0
     spawnInterval: 0.9
     roundDelay: 6
   - normal: 10
@@ -5291,6 +5303,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 1
+    fromExtra: 0
     spawnInterval: 0.8
     roundDelay: 5
   - normal: 12
@@ -5299,6 +5312,99 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 1
+    fromExtra: 0
+    spawnInterval: 0.7
+    roundDelay: 5
+  level4Waves:
+  - normal: 5
+    bombers: 0
+    tanks: 0
+    fromMid: 0
+    fromLeft: 1
+    fromRight: 0
+    fromExtra: 0
+    spawnInterval: 1.2
+    roundDelay: 6
+  - normal: 8
+    bombers: 0
+    tanks: 0
+    fromMid: 0
+    fromLeft: 1
+    fromRight: 0
+    fromExtra: 1
+    spawnInterval: 1
+    roundDelay: 6
+  - normal: 9
+    bombers: 0
+    tanks: 1
+    fromMid: 1
+    fromLeft: 0
+    fromRight: 1
+    fromExtra: 0
+    spawnInterval: 1
+    roundDelay: 6
+  - normal: 12
+    bombers: 1
+    tanks: 1
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    fromExtra: 0
+    spawnInterval: 0.9
+    roundDelay: 5
+  - normal: 14
+    bombers: 2
+    tanks: 2
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    fromExtra: 1
+    spawnInterval: 0.8
+    roundDelay: 5
+  level5Waves:
+  - normal: 8
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 0
+    fromExtra: 0
+    spawnInterval: 1
+    roundDelay: 6
+  - normal: 10
+    bombers: 0
+    tanks: 1
+    fromMid: 1
+    fromLeft: 0
+    fromRight: 1
+    fromExtra: 0
+    spawnInterval: 0.9
+    roundDelay: 6
+  - normal: 12
+    bombers: 1
+    tanks: 1
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    fromExtra: 0
+    spawnInterval: 0.9
+    roundDelay: 6
+  - normal: 14
+    bombers: 2
+    tanks: 2
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    fromExtra: 0
+    spawnInterval: 0.8
+    roundDelay: 5
+  - normal: 16
+    bombers: 2
+    tanks: 3
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    fromExtra: 0
     spawnInterval: 0.7
     roundDelay: 5
   groupSize: 4
@@ -5896,7 +6002,7 @@ MonoBehaviour:
   soldierPrice: 30
   sellRefundPercent: 0.3
   eliteCost: 75
-  eliteLimit: 2
+  sSoldierMax: 1
   eliteHP: 200
   eliteDamage: 35
   eliteSize: 1.2

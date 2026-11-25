@@ -70,7 +70,7 @@ namespace CastleDefense
             bool hudCards = HudBar.Instance != null;
             IReadOnlyList<UnitKind> cardKinds = hudCards ? (IReadOnlyList<UnitKind>)System.Array.Empty<UnitKind>() : kinds;
             // แผงเลือด: Soldier II (ขอบม่วง) อยู่หน้าสุด แล้วต่อด้วยทหารธรรมดา
-            int iconCount = sm == null ? 0 : (hasSoldier ? sm.maxSoldiers : 0) + (hasElite ? sm.eliteLimit : 0);
+            int iconCount = sm == null ? 0 : (hasSoldier ? sm.maxSoldiers : 0) + (hasElite ? sm.sSoldierMax : 0);
             int rows = Mathf.CeilToInt(iconCount / (float)Cols);
 
             // การ์ดเรียง 2 คอลัมน์ (3-4 ประเภท = 2 แถว) ให้แผงไม่กว้างเกินลาน

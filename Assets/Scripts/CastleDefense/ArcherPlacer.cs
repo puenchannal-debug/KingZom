@@ -135,6 +135,7 @@ namespace CastleDefense
         public bool BuildWalls()
         {
             wallRects.Clear();
+            if (warnedNoNodes) return false; // แมพนี้ไม่มีกำแพงใน (เช่น ด่าน 4) ไม่ต้องหาซ้ำทุกเฟรม
             PathNode nl = FindNode("Corner_NearLeft"), nr = FindNode("Corner_NearRight"),
                      fl = FindNode("Corner_FarLeft"), jm = FindNode("Junction_Mid");
             if (nl == null || nr == null || fl == null || jm == null)
@@ -250,6 +251,21 @@ namespace CastleDefense
             int price = Price(kind); // จ่ายไปแล้วตอนซื้อเข้าคลัง
             if (Stock(kind) <= 0) { Cancel(); return; }
             stock[kind] = Stock(kind) - 1;
+            SpawnAt(spot, kind, price);
+            Cancel();
+        }
+
+        /// หยิบจากคลัง 1 ตัว (ซื้อไว้แล้วยังไม่ได้วาง) ใช้กับตึกนักธนูด่าน 4
+        public bool TakeFromStock(UnitKind k)
+        {
+            if (Stock(k) <= 0) return false;
+            stock[k] = Stock(k) - 1;
+            return true;
+        }
+
+        /// สร้างนักธนูที่จุด spot (ไม่ยุ่งกับคลัง/เงิน) spent = เงินที่ลงไป ใช้คิดราคาขาย
+        public Archer SpawnAt(Vector3 spot, UnitKind kind, int spent)
+        {
             Archer a = archerPrefab != null ? Instantiate(archerPrefab, spot, Quaternion.identity)
                                             : UnitFactory.CreateArcher(spot, kind);
             a.name = $"{UnitCatalog.Name(kind)}_{Count(kind) + 1}";
@@ -261,9 +277,9 @@ namespace CastleDefense
             }
             a.transform.localScale = Vector3.one * ArcherScale();
             a.SetBaseScale();
-            a.TotalSpent = price;
+            a.TotalSpent = spent;
             a.gameObject.AddComponent<Pickable>();
-            Cancel();
+            return a;
         }
 
         // ---------- ภาพตอนวาง ----------

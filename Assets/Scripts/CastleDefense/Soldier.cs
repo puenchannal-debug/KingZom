@@ -69,6 +69,8 @@ namespace CastleDefense
         /// ดัมมี่ที่ตัวนี้เรียกออกมา (ใช้สกิลใหม่ = ตัวเก่าหายหมด)
         public readonly List<Soldier> Dummies = new List<Soldier>();
         public bool IsWaitingAtDoor { get; private set; }
+        /// ถ้าตั้งไว้: เดินสุดเส้นทางแล้วเรียกอันนี้แทนการกลับเข้าปราสาท (ใช้ครั้งเดียว เช่น เดินเข้าบ้านในด่าน 4)
+        public System.Action<Soldier> RouteEndOverride;
 
         List<Vector3> route;
         int index;
@@ -155,6 +157,7 @@ namespace CastleDefense
             if (index >= route.Count)
             {
                 IsDeployed = false;
+                if (RouteEndOverride != null) { var cb = RouteEndOverride; RouteEndOverride = null; cb(this); return; }
                 SoldierManager.Instance.OnSoldierReturned(this);
                 return;
             }

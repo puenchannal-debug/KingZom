@@ -112,7 +112,7 @@ namespace CastleDefense
             var strip = skillStrip;
             var sm = SoldierManager.Instance;
             bool hasElite = LoadoutScreen.Instance == null || LoadoutScreen.Instance.Has(UnitKind.Elite);
-            int n = hasElite && sm != null ? sm.eliteLimit : 0;
+            int n = hasElite && sm != null ? sm.sSoldierMax : 0;
             float w = (DesignSize.x - 12f - 90f - 10f * Mathf.Max(0, n - 1)) / Mathf.Max(1, n);
             for (int i = 0; i < n; i++)
             {

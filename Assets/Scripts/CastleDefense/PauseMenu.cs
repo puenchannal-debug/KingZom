@@ -197,7 +197,7 @@ namespace CastleDefense
             var kb = Keyboard.current;
             if (inLoadout || kb == null || !kb.escapeKey.wasPressedThisFrame) return;
             // ESC ที่ใช้ยกเลิกการวางนักธนู / ลาก Bomber ไม่นับ
-            if (ArcherPlacer.IsPlacing || ArcherPlacer.ConsumedClickFrame == Time.frameCount || BomberDeploy.IsDragging || DummySkill.IsDragging
+            if (ArcherPlacer.IsPlacing || ArcherPlacer.ConsumedClickFrame == Time.frameCount || BomberDeploy.IsDragging || DummySkill.IsDragging || BarracksController.IsBusy
                 || SendRoutes.IsPicking || SendRoutes.CancelFrame == Time.frameCount) return;
 
             TogglePause();

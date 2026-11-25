@@ -1,0 +1,21 @@
+# SESSIONS — ไฟล์จดงานกลางของทุกเซสชัน Claude
+
+กติกา: ก่อนแก้ไฟล์ในโปรเจกต์ ให้อ่านไฟล์นี้ก่อน ถ้ามีเซสชันอื่นจดว่ากำลังแก้ไฟล์เดียวกัน ให้ถามปืนก่อน
+เริ่มงาน = เพิ่มบรรทัดในตาราง "กำลังทำ" / เสร็จ = ย้ายไป "เสร็จแล้ว"
+ไม่สั่ง git ที่เขียนไฟล์ (commit / pull / stash) จากเซสชัน Claude ให้ปืน commit เอง
+
+## กำลังทำ
+
+| เซสชัน | งาน | ไฟล์ที่แตะ | เริ่ม |
+|---|---|---|---|
+
+## เสร็จแล้ว
+
+| ปุ่มสกิลไม่มีขอบดำ (แถบชาร์จเต็มกรอบ) | UI | `UiTheme.cs` (เพิ่ม ChargeFill()), `HudBar.cs` (ปุ่มสกิล S Soldier), `Level5/BarracksController.cs` | 2026-11-25 (แก้โค้ดเสร็จ รอ Unity compile) |
+| Level5 รอบ 2 (ไอคอนสกิล + ปุ่มสกิลแบบ S Soldier + ลิมิตบาร์แลก 2 + Bomb แบบทุ่นระเบิด + Frost 2 ชาร์จ + ปรับบาลานซ์ Arrow) | ด่าน 5 | `Level5/*`, `Resources/CastleDefense/UI/Final/skill_*.png` | 2026-11-25 (เสร็จ เทสเล่นแล้ว) |
+| Level5 (แมพขยายจาก Blender + บาร์แลก 3 แบบ + บัลลังก์/ราชา) + S Soldier cap 1 | ด่าน 5 | ไฟล์ใหม่: `Assets/Scripts/CastleDefense/Level5/*`, `Editor/Level5Builder.cs`, ซีน `Assets/Scenes/Level5.unity`, โมเดล `Assets/NewModels/Level5/*` / แก้เพิ่มเล็กน้อย: `LevelData.cs`, `WaveManager.cs`, `LoadoutScreen.cs`, `SoldierManager.cs` (eliteLimit), `GameUI.cs`, `Economy.cs`, `PauseMenu.cs`, `Level4/LevelSceneTag.cs`, `HudBar.cs`, `ShopUI.cs`, `UnitBar.cs`, `NewModels/Rigged/King.fbx.meta` (สีทองของราชา) / Blender: `ZombieStrikeMap.blend` (ใส่ไม้ให้บาร์แลก + บัลลังก์) | 2026-11-25 (เสร็จ เทสเล่นแล้ว 2026-11-25) |
+| Level4 (แมพใหม่ + บ้านติดเชื้อ + ช่องสร้างตึก) | ด่าน 4 | ไฟล์ใหม่: `Assets/Scripts/CastleDefense/Level4/*`, `Editor/Level4Builder.cs`, ซีน `Assets/Scenes/Level4.unity` (สร้างจากเมนู) / แก้เพิ่มเล็กน้อย: `LevelData.cs`, `WaveManager.cs`, `LoadoutScreen.cs`, `Soldier.cs`, `SoldierManager.cs`, `Archer.cs`, `ArcherPlacer.cs` | 2026-11-19 (ปืนยืนยันว่าเสร็จ 2026-11-25) |
+
+## หมายเหตุ
+
+- `SampleScene.unity` ไม่ถูกแก้โดยงาน Level4 (ด่าน 4 อยู่ในซีนแยก `Level4.unity`)

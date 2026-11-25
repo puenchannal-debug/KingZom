@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace CastleDefense
@@ -28,7 +29,7 @@ namespace CastleDefense
             GameSession.Mode == GameMode.Level1 ? Array.IndexOf(allowedInIntro, k) >= 0 :
             GameSession.Mode == GameMode.Level2 ? Array.IndexOf(lockedInLevel1, k) < 0 : true;
 
-        static readonly GameMode[] Modes = { GameMode.Level1, GameMode.Level2, GameMode.Level3, GameMode.Endless };
+        static readonly GameMode[] Modes = { GameMode.Level1, GameMode.Level2, GameMode.Level3, GameMode.Level4, GameMode.Level5, GameMode.Endless };
         static string ModeLabel(GameMode m) => m == GameMode.Endless ? "ENDLESS" : "LEVEL " + GameSession.LevelNumber(m);
 
         public bool IsConfirmed { get; private set; }
@@ -41,6 +42,8 @@ namespace CastleDefense
         const float CardW = 240f, CardH = 306f, CardGap = 21f;
         const float SlotW = 144f, SlotH = 168f, SlotGap = 21f;
         const float TabW = 264f, TabH = 60f, TabGap = 21f;
+        // ปุ่มเลือกด่านมีมากกว่า 5 ปุ่ม -> แคบลงให้พอดีจอ
+        static float TabWidth => Modes.Length > 5 ? 230f : TabW;
         static readonly Color EmptyLine = UiTheme.Hex("5A4030");
         static readonly Color GlowColor = UiTheme.Hex("5CF0A8");
         const float GlowPad = 20f; // แสงฟุ้งออกนอกการ์ด 20px (glow.png 40px ย่อครึ่ง)
@@ -116,11 +119,33 @@ namespace CastleDefense
         void Confirm()
         {
             if (IsConfirmed || selected.Count == 0) return;
+            if (SwitchSceneIfNeeded()) return;
             IsConfirmed = true;
             GameSession.LastLoadout = new List<UnitKind>(selected);
             overlay.SetActive(false);
             GameSpeed.SetLoadoutPause(false);
             OnConfirmed?.Invoke();
+        }
+
+        /// ด่านที่เลือกอยู่คนละซีนกับซีนนี้ (ด่าน 4 = ซีน Level4 / ด่านอื่น = ซีนหลัก) -> โหลดซีนนั้นแล้วเริ่มเลยด้วยทีมที่เลือกไว้
+        bool SwitchSceneIfNeeded()
+        {
+            string want = GameSession.SceneFor(GameSession.Mode);
+            string current = SceneManager.GetActiveScene().name;
+            bool needSwitch = want != null ? current != want : GameSession.IsLevelScene(current);
+            if (!needSwitch) return false;
+            if (want != null && !Application.CanStreamedLevelBeLoaded(want))
+            {
+                Debug.LogError($"[LoadoutScreen] ไม่เจอซีน {want} ใน Build Settings (สร้างจาก Tools > Castle Defense > Level 4) -> เล่นในซีนนี้ไปก่อน");
+                return false;
+            }
+            GameSession.LastLoadout = new List<UnitKind>(selected);
+            GameSession.SkipLoadoutOnce = true;
+            LaneMap.Invalidate();
+            UnitSelection.Clear();
+            if (want != null) SceneManager.LoadScene(want);
+            else SceneManager.LoadScene(0);
+            return true;
         }
 
         static string CardSprite(UnitKind k)
@@ -161,7 +186,7 @@ namespace CastleDefense
             {
                 var mode = Modes[i];
                 var bg = UiTheme.Box(t, "Mode_" + mode, UiTheme.Wood, TabLine, 9f, true);
-                UiKit.Place(bg.rectTransform, top, top, new Vector2((i - (Modes.Length - 1) * 0.5f) * (TabW + TabGap), -202f), new Vector2(TabW, TabH));
+                UiKit.Place(bg.rectTransform, top, top, new Vector2((i - (Modes.Length - 1) * 0.5f) * (TabWidth + TabGap), -202f), new Vector2(TabWidth, TabH));
                 UiTheme.HardShadow(bg, 6f, UiTheme.Night);
                 var btn = bg.gameObject.AddComponent<Button>();
                 btn.targetGraphic = bg;
