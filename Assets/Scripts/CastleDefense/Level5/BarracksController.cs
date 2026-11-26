@@ -324,7 +324,7 @@ namespace CastleDefense
                 wheelBgs[i].color = c;
                 wheelIcons[i].color = can ? Color.white : new Color(1f, 1f, 1f, 0.4f);
                 wheelNames[i].color = can ? Color.white : new Color(1f, 1f, 1f, 0.45f);
-                wheelPrices[i].text = BarrackSpot.IsTypeAllowed(t) ? wheelSpot.PriceOf(t) + " G" : "LOCKED"; // ด่าน 2 ได้แค่ Arrow
+                wheelPrices[i].text = BarrackSpot.IsTypeAllowed(t) ? wheelSpot.PriceOf(t) + " G" : (t == BarrackType.Arrow ? "NEED ARCHER" : t == BarrackType.Frost ? "NEED FROST" : "NEED BOMBER"); // ไม่ได้พายูนิตสายนี้มา
                 wheelPrices[i].color = can ? new Color(1f, 1f, 1f, 0.9f) : new Color(1f, 0.55f, 0.5f, 0.8f); // เงินไม่พอ = แดงจาง
                 float sc = can && i == wheelHover ? 1.04f : 1f;
                 wheelBgs[i].rectTransform.localScale = Vector3.one * sc;
@@ -483,6 +483,7 @@ namespace CastleDefense
             BarrackSpot.Limit = maxBarracks;
             int built = BarrackSpot.BuiltCount;
             bool full = built >= maxBarracks;
+            bool noUnit = !BarrackSpot.AnyTypeAllowed; // ไม่ได้พา Archer / Frost Archer / Bomber มาเลย
             foreach (var l in labels)
             {
                 if (l.spot == null) { if (l.root != null) l.root.SetActive(false); if (l.skillRoot != null) l.skillRoot.SetActive(false); continue; }
@@ -495,12 +496,12 @@ namespace CastleDefense
                 {
                     l.count.text = $"{built}/{maxBarracks}";
                     l.main.text = l.spot.MinPrice + "+";
-                    if (full)
+                    if (full || noUnit)
                     {
                         UiTheme.SetBox(l.bg, new Color(0.12f, 0.1f, 0.09f, 0.85f), UiTheme.Line);
                         l.coin.color = new Color(0.5f, 0.5f, 0.5f);
                         l.main.color = UiTheme.Muted;
-                        l.sub.text = "LIMIT REACHED";
+                        l.sub.text = full ? "LIMIT REACHED" : "BRING A UNIT";
                         l.sub.color = UiTheme.Muted;
                     }
                     else

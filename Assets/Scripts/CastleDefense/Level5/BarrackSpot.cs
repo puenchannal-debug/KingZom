@@ -48,10 +48,18 @@ namespace CastleDefense
 
         bool Ended => Castle.Instance != null && Castle.Instance.IsEnded;
         /// สร้างแบบไหนก็ได้สักแบบไหม (ยังว่าง ไม่เกินลิมิต)
-        public bool CanBuildAny => !IsBuilt && !LimitReached && !Ended;
+        public bool CanBuildAny => !IsBuilt && !LimitReached && !Ended && AnyTypeAllowed;
         public bool CanBuild(BarrackType t) => CanBuildAny && IsTypeAllowed(t) && Economy.Instance != null && Economy.Instance.CanAfford(PriceOf(t));
-        /// ด่าน 2 (สอนบาร์แลก) สร้างได้แค่ Arrow / ด่าน 3 ขึ้นไปได้ครบ
-        public static bool IsTypeAllowed(BarrackType t) => GameSession.Mode != GameMode.Level2 || t == BarrackType.Arrow;
+        /// สร้างบาร์แลกได้เฉพาะสายที่พายูนิตนั้นมาในทีม
+        /// Arrow = ต้องมี Archer / Frost = ต้องมี Frost Archer / Bomb = ต้องมี Bomber
+        /// ตัวอย่าง: พามาแค่ Archer -> สร้างได้แค่ Arrow / พามาครบ 3 ตัว -> สร้างได้ครบ 3 แบบ
+        public static UnitKind UnitFor(BarrackType t) => t == BarrackType.Arrow ? UnitKind.Archer : t == BarrackType.Frost ? UnitKind.FrostArcher : UnitKind.Bomber;
+        public static bool IsTypeAllowed(BarrackType t)
+        {
+            var ls = LoadoutScreen.Instance;
+            return ls == null || ls.Has(UnitFor(t));
+        }
+        public static bool AnyTypeAllowed => IsTypeAllowed(BarrackType.Arrow) || IsTypeAllowed(BarrackType.Frost) || IsTypeAllowed(BarrackType.Bomb);
 
         public bool Build(BarrackType type)
         {

@@ -97,6 +97,44 @@ namespace CastleDefense
             return lr;
         }
 
+        // ---------- Stun (ทุ่นระเบิดของบาร์แลก Bomb) ----------
+        float stunTimer;
+        Transform stunStars;
+        public bool IsStunned => stunTimer > 0f;
+
+        /// โดนสตัน: ยืนนิ่ง ไม่เดิน ไม่ตี เป็นเวลา duration วินาที (โดนซ้ำ = ต่อเวลาให้ยาวสุด)
+        public void Stun(float duration)
+        {
+            if (duration <= 0f || Health.IsDead) return;
+            stunTimer = Mathf.Max(stunTimer, duration);
+            if (stunStars == null) stunStars = BuildStunStars();
+            stunStars.gameObject.SetActive(true);
+        }
+
+        // ดาวสีเหลือง 3 ดวงหมุนรอบหัว
+        Transform BuildStunStars()
+        {
+            var root = new GameObject("StunStars").transform;
+            root.SetParent(transform, false);
+            float h = UnitFactory.MeasureHeight(gameObject); // ความสูงตัว (หน่วยก่อนคูณ scale) -> ดาวอยู่เหนือหัว
+            if (h <= 0.01f) h = 2.2f;
+            h += 0.6f;
+            root.localPosition = Vector3.up * h;
+            for (int i = 0; i < 3; i++)
+            {
+                var st = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(st.GetComponent<Collider>());
+                st.transform.SetParent(root, false);
+                float a = i * Mathf.PI * 2f / 3f;
+                st.transform.localPosition = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (h * 0.15f);
+                st.transform.localScale = Vector3.one * (h * 0.07f);
+                var r = st.GetComponent<Renderer>();
+                r.sharedMaterial = Highlight.Ghost(new Color(1f, 0.9f, 0.2f, 1f));
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            return root;
+        }
+
         List<Vector3> path;
         int index;
         float cooldown;
@@ -163,6 +201,16 @@ namespace CastleDefense
         void Update()
         {
             if (Health.IsDead || path == null || exploded) return;
+            if (stunTimer > 0f) // สตันอยู่: ยืนนิ่ง ไม่ทำอะไร
+            {
+                stunTimer -= Time.deltaTime;
+                if (stunStars != null)
+                {
+                    stunStars.Rotate(0f, 360f * Time.deltaTime, 0f, Space.Self);
+                    if (stunTimer <= 0f) stunStars.gameObject.SetActive(false);
+                }
+                return;
+            }
             cooldown -= Time.deltaTime;
             if (slowTimer > 0f)
             {

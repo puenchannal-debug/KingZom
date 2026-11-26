@@ -142,7 +142,7 @@ namespace CastleDefense
             foreach (var z in Inside())
             {
                 z.ApplySlow(slow, 0.5f);
-                if (brittle > 0f) z.Health.MakeVulnerable(brittle, 0.5f); // แช่แข็งอยู่ = เปราะ
+                if (brittle > 0f) z.Health.MakeVulnerable(brittle, 0.5f); // ยืนบนน้ำแข็ง = เปราะ
             }
         }
     }
@@ -154,14 +154,14 @@ namespace CastleDefense
     {
         const float ArmTime = 0.6f;
         static readonly Color AreaColor = new Color(1f, 0.2f, 0.15f);
-        float damage, radius, fuse, age, fuseLeft = -1f;
+        float damage, radius, fuse, stun, age, fuseLeft = -1f;
         Renderer dotRenderer;
         Material lightMat, bodyMat;
         LineRenderer ring;
         GameObject disc;
         UnityEngine.UI.Text countText;
 
-        public static BombTrap Spawn(Vector3 pos, float damage, float radius, float fuse)
+        public static BombTrap Spawn(Vector3 pos, float damage, float radius, float fuse, float stun = 0f)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             go.name = "BombTrap";
@@ -182,6 +182,7 @@ namespace CastleDefense
             t.damage = damage;
             t.radius = radius;
             t.fuse = Mathf.Max(0.1f, fuse);
+            t.stun = stun;
             t.bodyMat = m;
             t.dotRenderer = dot.GetComponent<Renderer>();
             t.lightMat = new Material(t.dotRenderer.sharedMaterial);
@@ -265,7 +266,9 @@ namespace CastleDefense
             for (int i = Zombie.All.Count - 1; i >= 0; i--)
             {
                 var z = Zombie.All[i];
-                if (z != null && !z.Health.IsDead && Flat(z.transform.position, p) <= radius) z.Health.TakeDamage(damage);
+                if (z == null || z.Health.IsDead || Flat(z.transform.position, p) > radius) continue;
+                z.Health.TakeDamage(damage);
+                if (!z.Health.IsDead) z.Stun(stun); // รอดจากระเบิด = มึนยืนนิ่ง
             }
             for (int i = Soldier.All.Count - 1; i >= 0; i--)
             {

@@ -55,15 +55,17 @@ namespace CastleDefense
         [Tooltip("Frost ใช้สกิลได้กี่ครั้ง (แต่ละครั้งนับคูลดาวน์แยกกัน)")]
         [Min(1)] public int frostCharges = 2;
         public Vector2 frostSize = new Vector2(3f, 10f);
-        [Tooltip("พื้นน้ำแข็งอยู่กี่วินาที (ซอมบี้บนพื้นถูกแช่แข็ง)")]
-        public float frostDuration = 4f;
-        [Tooltip("ความเร็วซอมบี้บนพื้นน้ำแข็ง 0.1 = แทบหยุดนิ่ง (ติดแข็ง)")]
-        [Range(0.02f, 1f)] public float frostFieldSlow = 0.1f;
+        [Tooltip("พื้นน้ำแข็งอยู่กี่วินาที (ซอมบี้บนพื้นเดินช้าลง)")]
+        public float frostDuration = 6f;
+        [Tooltip("ความเร็วซอมบี้บนพื้นน้ำแข็ง 0.5 = เดินช้าลงครึ่งหนึ่ง (ไม่หยุดนิ่ง)")]
+        [Range(0.02f, 1f)] public float frostFieldSlow = 0.5f;
         [Tooltip("ดาเมจตอนลงพื้น = 35% ของเลือดซอมบี้ปกติ (50)")]
         public float frostFieldDamage = 17.5f;
         public float bombCooldown = 45f;
-        [Tooltip("ดาเมจทุ่นระเบิด (แรง: ซอมบี้ปกติ 50 / Bomber 80 / Tank 350)")]
-        public float bombDamage = 200f;
+        [Tooltip("ดาเมจทุ่นระเบิด (เบากว่ายูนิต Bomber ที่ระเบิด 120) แต่ได้สตันแทน")]
+        public float bombDamage = 90f;
+        [Tooltip("ซอมบี้ที่โดนทุ่นระเบิด ยืนนิ่งกี่วินาที")]
+        public float bombStun = 2.5f;
         [Tooltip("รัศมีวงระเบิด: ครึ่งหนึ่งของความกว้างทางกลาง (ทางกลางกว้างราว 11.5) วางตรงไหนบนทางก็คลุมทั้งทาง")]
         public float bombRadius = 5.5f;
         [Tooltip("มีคนเข้าวงแล้วนับถอยหลังกี่วินาทีก่อนระเบิด")]
@@ -106,10 +108,10 @@ namespace CastleDefense
                 if (type == BarrackType.Frost)
                     return Dot + $"Damage {Now($"{arrowDamage * frostDamageRatio:0}")}, slow {Now($"{Mathf.RoundToInt((1f - frostSlowFactor) * 100f)}%")}\n"
                          + Dot + $"Hit zombies take +{Now($"{Mathf.RoundToInt(BrittleBonus * 100f)}%")} damage\n"
-                         + Dot + $"Ice Field: {Now(MaxCharges)} uses, freeze {Now($"{frostDuration:0}s")}";
+                         + Dot + $"Ice Field: {Now(MaxCharges)} uses, slow {Now($"{Mathf.RoundToInt((1f - frostFieldSlow) * 100f)}%")} for {Now($"{frostDuration:0}s")}";
                 return Dot + $"Bomb damage {Now($"{bombAutoDamage:0}")}, size {Now($"{AutoBombRadius:0.#}")}\n"
                      + Dot + $"Throws every {Now($"{bombAutoInterval:0.#}s")}\n"
-                     + Dot + $"Bomb Trap: damage {Now($"{bombDamage:0}")}, max {Now(TrapLimit)}";
+                     + Dot + $"Bomb Trap: damage {Now($"{bombDamage:0}")}, stun {Now($"{bombStun:0.#}s")}, max {Now(TrapLimit)}";
             }
         }
 
@@ -273,7 +275,7 @@ namespace CastleDefense
                 default:
                     traps.RemoveAll(t => t == null);
                     if (traps.Count >= TrapLimit) { Destroy(traps[0].gameObject); traps.RemoveAt(0); } // เกินจำนวน -> อันเก่าสุดหายไป
-                    traps.Add(BombTrap.Spawn(point, bombDamage, bombRadius, bombFuse));
+                    traps.Add(BombTrap.Spawn(point, bombDamage, bombRadius, bombFuse, bombStun));
                     break;
             }
             var cs = Charges;
