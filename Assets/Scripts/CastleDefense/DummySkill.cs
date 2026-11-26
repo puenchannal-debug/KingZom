@@ -168,7 +168,7 @@ namespace CastleDefense
                 {
                     dropPoint = ray.GetPoint(enter);
                     hasPoint = true;
-                    valid = LaneMap.DistanceToLane(dropPoint, out _, out _) <= LaneMap.HalfWidth;
+                    valid = LaneMap.DistanceToLane(dropPoint, out _, out _, out float hw) <= hw;
                 }
             }
 

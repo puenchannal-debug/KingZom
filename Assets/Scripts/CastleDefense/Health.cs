@@ -51,9 +51,22 @@ namespace CastleDefense
             OnChanged?.Invoke(this);
         }
 
+        // สถานะ "เปราะ" (จากธนูน้ำแข็ง / ทุ่งน้ำแข็งของบาร์แลก Frost): รับดาเมจจากทุกอย่างเพิ่ม
+        float vulnerableBonus, vulnerableUntil;
+        public bool IsVulnerable => vulnerableBonus > 0f && Time.time < vulnerableUntil;
+
+        /// ทำให้รับดาเมจเพิ่ม bonus (0.3 = +30%) เป็นเวลา duration วินาที (ซ้อนกัน = เอาค่าที่มากกว่า ต่อเวลา)
+        public void MakeVulnerable(float bonus, float duration)
+        {
+            if (bonus <= 0f || duration <= 0f) return;
+            vulnerableBonus = IsVulnerable ? Mathf.Max(vulnerableBonus, bonus) : bonus;
+            vulnerableUntil = Mathf.Max(vulnerableUntil, Time.time + duration);
+        }
+
         public void TakeDamage(float amount)
         {
             if (IsDead || amount <= 0f) return;
+            if (IsVulnerable) amount *= 1f + vulnerableBonus;
             currentHP = Mathf.Max(0f, currentHP - amount);
             OnDamaged?.Invoke(this, amount);
             OnChanged?.Invoke(this);

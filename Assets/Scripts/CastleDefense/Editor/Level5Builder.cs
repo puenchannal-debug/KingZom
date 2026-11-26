@@ -19,6 +19,9 @@ namespace CastleDefense.EditorTools
         const string Dir = "Assets/NewModels/Level5/";
         const string MapPath = Dir + "Level5_Map.fbx";
         const string BarrackPath = Dir + "Level5_Barrack.fbx";
+        const string BarrackArrowPath = Dir + "Level5_Barrack_Arrow.fbx";
+        const string BarrackFrostPath = Dir + "Level5_Barrack_Frost.fbx";
+        const string BarrackBombPath = Dir + "Level5_Barrack_Bomb.fbx";
         const string WoodTexPath = Dir + "Wood.png";
         const string WoodMatPath = Dir + "Barrack_Wood.mat";
         const string KingPath = "Assets/Prefabs/King.prefab";
@@ -162,6 +165,30 @@ namespace CastleDefense.EditorTools
                 if (p.HasValue) bell.transform.position = p.Value;
             }
 
+            // ---------- ความกว้างทางเดินจริงของแมพใหม่ (วัดจากกำแพงใน Blender) ----------
+            // ทางกลางกว้างราว 11.5 / ทางล่าง 8 / ทางข้าง 7.4 / ทางบน 7 -> ครึ่งความกว้าง (เผื่อตัวซอมบี้ไม่ชนกำแพง)
+            var laneHalf = new Dictionary<string, float>
+            {
+                { "Spawn_Mid", 3.3f }, { "Junction_Mid", 5.3f }, { "CastleGate_Mid", 5.3f },
+                { "Spawn_Left", 3f }, { "Spawn_Right", 3f }, { "Junction_Left", 3.4f }, { "Junction_Right", 3.4f },
+                { "Corner_FarLeft", 3.2f }, { "Corner_FarRight", 3.2f }, { "Corner_NearLeft", 3.4f }, { "Corner_NearRight", 3.4f },
+                { "CastleGate_Left", 3.7f }, { "CastleGate_Right", 3.7f },
+            };
+            foreach (var kv in nodes) kv.Value.laneHalfWidth = laneHalf.TryGetValue(kv.Key, out float lh) ? lh : 0f;
+
+            // ---------- แนวกำแพงที่วางนักธนู (กำแพงในของแมพใหม่ ไม่เท่ากันทุกด้าน) ----------
+            var ap = cd.GetComponentInChildren<ArcherPlacer>(true);
+            if (ap != null)
+            {
+                ap.insetNear = 5.15f;  // ทางล่าง -> กำแพงล่างของลาน
+                ap.insetFar = 4.4f;    // ทางบน -> กำแพงบนของลาน
+                ap.insetSide = 4.7f;   // ทางข้าง -> กำแพงข้างของลาน
+                ap.insetMid = 7f;      // ทางกลาง -> กำแพงข้างทางกลาง
+                ap.wallHeight = 5.3f;  // สันกำแพงสูงจากพื้นทาง
+                ap.laneHalfOverride = 3.6f;
+                EditorUtility.SetDirty(ap);
+            }
+
             // ---------- ประตู ----------
             int doors = 0;
             foreach (var kv in marks)
@@ -185,6 +212,10 @@ namespace CastleDefense.EditorTools
                 var s = go.GetComponent<BarrackSpot>(); if (s == null) s = go.AddComponent<BarrackSpot>();
                 s.displayName = "Barrack " + kv.Key.Substring(4);
                 s.barrackPrefab = barrack;
+                s.arrowPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BarrackArrowPath);
+                s.frostPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BarrackFrostPath);
+                s.bombPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BarrackBombPath);
+                s.modelScale = 1.25f;
                 s.woodMaterial = wood;
                 if (go.GetComponent<Pickable>() == null) go.AddComponent<Pickable>().outlineWidth = 0.15f;
                 pads++;

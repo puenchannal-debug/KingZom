@@ -124,10 +124,31 @@ namespace CastleDefense
             target = null;
         }
 
+        // ทางกว้าง (ด่าน 5): แต่ละตัวเดินเยื้องซ้าย/ขวาของกึ่งกลางทางไม่เท่ากัน ไม่เดินแถวเดียว
+        float laneBias = float.NaN;
+        Vector3 pathStart;
+        [Tooltip("ใช้ความกว้างทางกี่ % ตอนเดินเยื้อง (เฉพาะแมพที่กำหนดความกว้างทางไว้)")]
+        [Range(0f, 0.9f)] public float laneSpread = 0.6f;
+
+        Vector3 WalkPoint(int i)
+        {
+            Vector3 p = path[i];
+            if (i >= path.Count - 1 || !LaneMap.HasCustomWidths) return p; // จุดสุดท้าย (ในปราสาท) ไม่เยื้อง
+            if (float.IsNaN(laneBias)) laneBias = Random.Range(-1f, 1f);
+            // จุดแรกของเส้นทาง: ใช้ตำแหน่งตอนเริ่มเส้นทาง (ถ้าใช้ตำแหน่งปัจจุบัน ทิศเยื้องจะหมุนตามตัวซอมบี้ แล้วมันจะเดินวนรอบจุดไม่ถึงสักที)
+            Vector3 prev = i > 0 ? path[i - 1] : pathStart;
+            Vector3 seg = p - prev; seg.y = 0f;
+            if (seg.sqrMagnitude < 0.01f) return p;
+            seg.Normalize();
+            Vector3 side = new Vector3(seg.z, 0f, -seg.x);
+            return p + side * laneBias * laneSpread * LaneMap.HalfWidthAt(p);
+        }
+
         public void Init(List<Vector3> worldPath)
         {
             path = worldPath;
             index = 0;
+            pathStart = transform.position;
         }
 
         /// เปลี่ยนเส้นทางเดินใหม่ (ใช้กับกระดิ่งล่อ)
@@ -136,6 +157,7 @@ namespace CastleDefense
             if (worldPath == null || worldPath.Count == 0) return;
             path = worldPath;
             index = 0;
+            pathStart = transform.position;
         }
 
         void Update()
@@ -160,7 +182,7 @@ namespace CastleDefense
 
             if (index >= path.Count) { ReachCastle(); return; }
 
-            Vector3 next = path[index];
+            Vector3 next = WalkPoint(index);
             Vector3 dir = next - transform.position; dir.y = 0f;
 
             // 2) ประตูขวาง -> ตีประตู / ระเบิด

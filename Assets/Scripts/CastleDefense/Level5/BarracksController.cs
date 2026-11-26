@@ -35,15 +35,28 @@ namespace CastleDefense
             // ปุ่มสกิล (หลังสร้างแล้ว) หน้าตาแบบปุ่มสกิล S Soldier
             public GameObject skillRoot; public Image skillBg, charge, icon; public Text skillLabel, readyText; public GameObject readyBadge; public Outline glow;
             public Barrack iconFor;
+            // ปุ่มอัปเกรดใต้ปุ่มสกิล + ป้ายขั้น (Lv)
+            public Text lvText;
         }
         readonly List<SpotLabel> labels = new List<SpotLabel>();
 
         // วงล้อ
         BarrackSpot wheelSpot;
         GameObject wheelRoot;
+        RectTransform wheelRect;
         WorldFollower wheelFollower;
-        Text wheelPrice;
         readonly Image[] wheelBgs = new Image[3];
+        readonly Image[] wheelIcons = new Image[3];
+        readonly Text[] wheelNames = new Text[3], wheelPrices = new Text[3];
+        int wheelHover = -1;
+        const float WheelSize = 330f;
+        // วงล้อแบบเรียบ: วงกลมใหญ่แบ่ง 3 ส่วน ARROW บน / FROST ซ้ายล่าง / BOMB ขวาล่าง
+        static readonly float[] WheelAngles = { 90f, 210f, 330f };
+        static readonly string[] WheelNamesTxt = { "ARROW", "FROST", "BOMB" };
+        static readonly string[] WheelIconNames = { "skill_arrowrain", "skill_frost", "skill_bomb" };
+        static readonly Color[] WheelColors = { new Color(0.62f, 0.45f, 0.12f), new Color(0.16f, 0.42f, 0.62f), new Color(0.6f, 0.17f, 0.13f) };
+        static readonly Color WheelOff = new Color(0.22f, 0.21f, 0.21f);
+        static Sprite sectorSprite;
 
         // เล็งสกิล
         Barrack aiming;
@@ -98,6 +111,19 @@ namespace CastleDefense
             UiKit.Stretch(l.count.rectTransform);
             l.count.transform.parent.SetAsFirstSibling();
 
+            // กดที่ป้ายก็เปิดวงล้อได้ (ตัวหนังสือไม่บังคลิก)
+            foreach (var g in bg.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+            bg.raycastTarget = true;
+            var lb = bg.gameObject.AddComponent<Button>();
+            lb.targetGraphic = bg;
+            lb.transition = Selectable.Transition.None;
+            lb.onClick.AddListener(() =>
+            {
+                ArcherPlacer.ConsumedClickFrame = Time.frameCount;
+                if (aiming != null || l.spot == null || !l.spot.CanBuildAny) return;
+                if (wheelSpot == l.spot) CloseWheel(); else OpenWheel(l.spot);
+            });
+
             BuildSkillButton(l);
             return l;
         }
@@ -144,50 +170,117 @@ namespace CastleDefense
                 ArcherPlacer.ConsumedClickFrame = Time.frameCount;
                 if (b == null || Castle.Instance != null && Castle.Instance.IsEnded) return;
                 CloseWheel();
+                UnitSelection.Select(b); // โชว์แผงค่าพลัง/อัปเกรดด้วย
                 if (aiming == b) { StopAim(); return; } // กดซ้ำ = ยกเลิก
                 if (b.SkillReady) StartAim(b);
             });
+            // ป้ายขั้น มุมซ้ายบน
+            var lv = UiTheme.Box(bg.transform, "Level", UiTheme.WoodDark, UiTheme.GoldText, 6f);
+            UiKit.Place(lv.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(-6f, 6f), new Vector2(34f, 20f));
+            l.lvText = UiTheme.Body(lv.transform, "Text", 13, UiTheme.GoldText);
+            l.lvText.raycastTarget = false;
+            UiKit.Stretch(l.lvText.rectTransform);
+
             l.skillRoot.SetActive(false);
+        }
+
+        /// รูปชิ้นวงกลม 1 ใน 3 (ชี้ขึ้นบน) ขอบเรียบ มีร่องเล็กๆ คั่นระหว่างชิ้น
+        static Sprite SectorSprite()
+        {
+            if (sectorSprite != null) return sectorSprite;
+            const int N = 512;
+            float c = (N - 1) * 0.5f, R = N * 0.5f - 2f, gap = 7f, inner = N * 0.13f;
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[N * N];
+            // เส้นแบ่งชิ้นอยู่ที่มุม +-60 องศาจากแนวตั้ง
+            Vector2 nL = new Vector2(Mathf.Cos(Mathf.Deg2Rad * 150f), Mathf.Sin(Mathf.Deg2Rad * 150f)); // ทิศของเส้นซ้าย
+            Vector2 nR = new Vector2(Mathf.Cos(Mathf.Deg2Rad * 30f), Mathf.Sin(Mathf.Deg2Rad * 30f));   // ทิศของเส้นขวา
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    Vector2 v = new Vector2(x - c, y - c);
+                    float r = v.magnitude;
+                    float a = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg; // 90 = บน
+                    float edge = R - r;                       // ขอบนอก
+                    edge = Mathf.Min(edge, r - inner);        // รูกลางเล็กๆ
+                    bool inside = a >= 30f && a <= 150f;
+                    float dL = v.x * nL.y - v.y * nL.x;       // ระยะตั้งฉากจากเส้นซ้าย
+                    float dR = -(v.x * nR.y - v.y * nR.x);    // ระยะตั้งฉากจากเส้นขวา
+                    float side = Mathf.Min(dL, dR) - gap * 0.5f; // ในชิ้น = ระยะเป็นบวกทั้งสองเส้น
+                    if (!inside) side = -99f;
+                    edge = Mathf.Min(edge, side);
+                    byte al = (byte)(Mathf.Clamp01(edge + 0.5f) * 255f);
+                    px[y * N + x] = new Color32(255, 255, 255, al);
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            sectorSprite = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 100f);
+            return sectorSprite;
         }
 
         void BuildWheel()
         {
-            var root = UiKit.NewRect(canvas.transform, "BarrackWheel");
-            root.sizeDelta = new Vector2(380f, 360f);
-            wheelFollower = root.gameObject.AddComponent<WorldFollower>();
+            wheelRect = UiKit.NewRect(canvas.transform, "BarrackWheel");
+            wheelRect.sizeDelta = new Vector2(WheelSize, WheelSize);
+            wheelFollower = wheelRect.gameObject.AddComponent<WorldFollower>();
             wheelFollower.worldOffset = Vector3.up * 2f;
-            wheelRoot = root.gameObject;
+            wheelRoot = wheelRect.gameObject;
 
-            // วงกลางบอกราคา
-            var center = UiTheme.Box(root, "Center", UiTheme.WoodDark, UiTheme.Gold, 60f, false);
-            UiKit.Place(center.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110f, 110f));
-            var coin = UiTheme.Icon(center.transform, "Coin", "coin", Color.white);
-            UiKit.Place(coin.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 18f), new Vector2(40f, 40f));
-            wheelPrice = UiTheme.PriceLabel(center.transform, "Price", 26);
-            UiKit.Place(wheelPrice.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(100f, 32f));
+            // กันคลิกทะลุลงไปในฉาก (โปร่งใส)
+            var block = UiKit.NewImage(wheelRect, "Block", new Color(0f, 0f, 0f, 0f), true);
+            UiKit.Stretch(block.rectTransform);
 
-            string[] names = { "ARROW", "FROST", "BOMB" };
-            string[] icons = { "card_archer", "card_frost", "card_bomber" };
-            float[] angles = { 90f, 210f, 330f };
+            var sp = SectorSprite();
             for (int i = 0; i < 3; i++)
             {
-                int k = i;
-                float a = angles[i] * Mathf.Deg2Rad;
-                var bg = UiTheme.Box(root, "Option_" + names[i], UiTheme.Wood, UiTheme.GoldText, 60f, true);
-                UiKit.Place(bg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 118f, new Vector2(112f, 112f));
-                var btn = bg.gameObject.AddComponent<Button>();
-                btn.targetGraphic = bg;
-                btn.transition = Selectable.Transition.None;
-                UiHoverOutline.AddTo(bg.gameObject);
-                btn.onClick.AddListener(() => Choose(Types[k]));
-                var icon = UiTheme.Icon(bg.transform, "Icon", icons[i], Color.white);
-                UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(70f, 70f));
-                var label = UiTheme.Title(bg.transform, "Label", 18, UiTheme.Cream, UiTheme.Night, 1.5f, Vector2.zero);
-                label.text = names[i];
-                UiKit.Place(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(110f, 24f));
+                var bg = UiKit.NewImage(wheelRect, "Sector_" + WheelNamesTxt[i], WheelColors[i]);
+                bg.sprite = sp;
+                bg.raycastTarget = false;
+                UiKit.Stretch(bg.rectTransform);
+                bg.rectTransform.localRotation = Quaternion.Euler(0f, 0f, WheelAngles[i] - 90f);
                 wheelBgs[i] = bg;
+
+                float a = WheelAngles[i] * Mathf.Deg2Rad;
+                Vector2 at = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * WheelSize * 0.3f;
+                var icon = UiTheme.Icon(wheelRect, "Icon_" + WheelNamesTxt[i], WheelIconNames[i], Color.white);
+                icon.raycastTarget = false;
+                UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), at + new Vector2(0f, 18f), new Vector2(58f, 58f));
+                wheelIcons[i] = icon;
+                var name = UiTheme.Body(wheelRect, "Name_" + WheelNamesTxt[i], 19, Color.white);
+                name.text = WheelNamesTxt[i];
+                name.fontStyle = FontStyle.Bold;
+                name.raycastTarget = false;
+                UiKit.Place(name.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), at + new Vector2(0f, -22f), new Vector2(120f, 24f));
+                wheelNames[i] = name;
+                var price = UiTheme.Body(wheelRect, "Price_" + WheelNamesTxt[i], 17, new Color(1f, 1f, 1f, 0.85f));
+                price.raycastTarget = false;
+                UiKit.Place(price.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), at + new Vector2(0f, -43f), new Vector2(120f, 22f));
+                wheelPrices[i] = price;
             }
             wheelRoot.SetActive(false);
+        }
+
+        /// เมาส์ชี้ชิ้นไหนของวงล้อ (-1 = ไม่ได้ชี้ / อยู่นอกวง / รูตรงกลาง)
+        int WheelSectorUnderMouse(Vector2 mouse, out bool insideWheel)
+        {
+            insideWheel = false;
+            if (wheelRect == null) return -1;
+            var corners = new Vector3[4];
+            wheelRect.GetWorldCorners(corners); // canvas แบบ Overlay -> เป็นพิกเซลบนจอ
+            Vector2 center = (corners[0] + corners[2]) * 0.5f;
+            float radius = (corners[2].x - corners[0].x) * 0.5f;
+            Vector2 d = mouse - center;
+            float r = d.magnitude;
+            insideWheel = r <= radius;
+            if (!insideWheel || r < radius * 0.13f) return -1;
+            float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            int best = -1; float bestDiff = 999f;
+            for (int i = 0; i < 3; i++)
+            {
+                float diff = Mathf.Abs(Mathf.DeltaAngle(ang, WheelAngles[i]));
+                if (diff < bestDiff) { bestDiff = diff; best = i; }
+            }
+            return best;
         }
 
         LineRenderer NewLine(string name, int points, bool loop)
@@ -222,9 +315,20 @@ namespace CastleDefense
         void RefreshWheel()
         {
             if (wheelSpot == null) return;
-            wheelPrice.text = wheelSpot.price + " G";
-            bool can = wheelSpot.CanBuild;
-            foreach (var bg in wheelBgs) UiTheme.SetBox(bg, can ? UiTheme.Wood : new Color(0.25f, 0.2f, 0.18f), can ? UiTheme.GoldText : UiTheme.Line);
+            for (int i = 0; i < 3; i++)
+            {
+                var t = Types[i];
+                bool can = wheelSpot.CanBuild(t);
+                Color c = can ? WheelColors[i] : WheelOff;
+                if (can && i == wheelHover) c = Color.Lerp(c, Color.white, 0.25f); // ชี้ = สว่างขึ้น
+                wheelBgs[i].color = c;
+                wheelIcons[i].color = can ? Color.white : new Color(1f, 1f, 1f, 0.4f);
+                wheelNames[i].color = can ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+                wheelPrices[i].text = wheelSpot.PriceOf(t) + " G";
+                wheelPrices[i].color = can ? new Color(1f, 1f, 1f, 0.9f) : new Color(1f, 0.55f, 0.5f, 0.8f); // เงินไม่พอ = แดงจาง
+                float sc = can && i == wheelHover ? 1.04f : 1f;
+                wheelBgs[i].rectTransform.localScale = Vector3.one * sc;
+            }
         }
 
         void Choose(BarrackType t)
@@ -304,13 +408,13 @@ namespace CastleDefense
 
             if (!MousePoint(out Vector3 p)) { shape.enabled = false; return; }
             float laneDist = LaneMap.DistanceToLane(p, out Vector3 _, out Vector3 laneDir);
-            bool onRoad = laneDist <= LaneMap.HalfWidth + 0.5f;
+            bool onRoad = laneDist <= LaneMap.HalfWidthAt(p) + 0.5f;
             bool valid = aiming.InSkillRange(p) && (aiming.type == BarrackType.Arrow || onRoad);
             Color c = valid ? aiming.SkillColor : InvalidColor;
             shape.widthMultiplier = 0.4f;
             switch (aiming.type)
             {
-                case BarrackType.Arrow: Circle(shape, p, aiming.arrowRainRadius, c, 0.9f); break;
+                case BarrackType.Arrow: Circle(shape, p, aiming.RainRadius, c, 0.9f); break;
                 case BarrackType.Frost: Rect(shape, p, laneDir, aiming.frostSize, c); break;
                 default: Circle(shape, p, aiming.bombRadius, c, 0.9f); break;
             }
@@ -343,9 +447,19 @@ namespace CastleDefense
 
             if (wheelSpot != null)
             {
+                wheelHover = WheelSectorUnderMouse(mouse.position.ReadValue(), out bool inWheel);
                 RefreshWheel();
                 if (kb != null && kb.escapeKey.wasPressedThisFrame) { ArcherPlacer.ConsumedClickFrame = Time.frameCount; CloseWheel(); return; }
                 if (mouse.rightButton.wasPressedThisFrame) { CloseWheel(); return; }
+                if (inWheel)
+                {
+                    if (mouse.leftButton.wasPressedThisFrame)
+                    {
+                        ArcherPlacer.ConsumedClickFrame = Time.frameCount;
+                        if (wheelHover >= 0) Choose(Types[wheelHover]);
+                    }
+                    return;
+                }
             }
 
             if (!mouse.leftButton.wasPressedThisFrame || overUI) return;
@@ -359,9 +473,9 @@ namespace CastleDefense
             if (spot == null) { CloseWheel(); return; }
 
             ArcherPlacer.ConsumedClickFrame = Time.frameCount; // คลิกนี้เป็นของบาร์แลก
-            if (!spot.IsBuilt) { if (!BarrackSpot.LimitReached) OpenWheel(spot); return; }
+            if (!spot.IsBuilt) { if (spot.CanBuildAny) OpenWheel(spot); return; }
             CloseWheel();
-            if (spot.Built.SkillReady) StartAim(spot.Built);
+            UnitSelection.Select(spot.Built); // คลิกบาร์แลก = เลือก -> แผงขวาบน (ค่าพลัง + UPGRADE) แบบเดียวกับนักธนู / ใช้สกิลที่ปุ่มสกิล
         }
 
         void RefreshLabels()
@@ -380,7 +494,7 @@ namespace CastleDefense
                 if (b == null)
                 {
                     l.count.text = $"{built}/{maxBarracks}";
-                    l.main.text = l.spot.price.ToString();
+                    l.main.text = l.spot.MinPrice + "+";
                     if (full)
                     {
                         UiTheme.SetBox(l.bg, new Color(0.12f, 0.1f, 0.09f, 0.85f), UiTheme.Line);
@@ -426,6 +540,8 @@ namespace CastleDefense
             UiTheme.SetBox(l.skillBg, UiTheme.WoodDark, can ? UiTheme.GoldText : UiTheme.Bronze);
             l.glow.enabled = can;
             l.icon.color = can ? Color.white : new Color(1f, 1f, 1f, 0.55f);
+
+            l.lvText.text = "Lv" + b.Level;
         }
     }
 }

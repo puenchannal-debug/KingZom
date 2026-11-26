@@ -97,7 +97,9 @@ namespace CastleDefense
         Vector2 size;
         float lifeLeft, slow, pulse;
 
-        public static FrostField Spawn(Vector3 center, Vector3 dir, Vector2 size, float duration, float slowFactor, float damage)
+        float brittle;
+
+        public static FrostField Spawn(Vector3 center, Vector3 dir, Vector2 size, float duration, float slowFactor, float damage, float brittleBonus = 0f)
         {
             dir.y = 0f;
             if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
@@ -112,6 +114,7 @@ namespace CastleDefense
             f.size = size;
             f.lifeLeft = duration;
             f.slow = slowFactor;
+            f.brittle = brittleBonus;
             foreach (var z in f.Inside()) z.Health.TakeDamage(damage);
             CombatVfx.Ring(center, 0.3f, size.y * 0.5f, 0.4f, 0.2f, new Color(0.6f, 0.9f, 1f));
             return f;
@@ -136,7 +139,11 @@ namespace CastleDefense
             pulse -= Time.deltaTime;
             if (pulse > 0f) return;
             pulse = 0.2f;
-            foreach (var z in Inside()) z.ApplySlow(slow, 0.5f);
+            foreach (var z in Inside())
+            {
+                z.ApplySlow(slow, 0.5f);
+                if (brittle > 0f) z.Health.MakeVulnerable(brittle, 0.5f); // แช่แข็งอยู่ = เปราะ
+            }
         }
     }
 
@@ -279,5 +286,52 @@ namespace CastleDefense
             if (disc != null) Destroy(disc);
             if (countText != null) Destroy(countText.gameObject);
         }
+    }
+
+    /// บาร์แลก Bomb ยิงอัตโนมัติ: โยนระเบิดลูกเล็กเป็นวิถีโค้ง ตกแล้วระเบิดเป็นวงเล็ก (โดนแค่ซอมบี้)
+    public class ThrownBomb : MonoBehaviour
+    {
+        const float FlightTime = 0.7f, ArcHeight = 4f;
+        Vector3 from, to;
+        float t, damage, radius;
+        Material mat;
+
+        public static ThrownBomb Throw(Vector3 from, Vector3 target, float damage, float radius)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "ThrownBomb";
+            Destroy(go.GetComponent<Collider>());
+            go.transform.localScale = Vector3.one * 0.6f;
+            var r = go.GetComponent<Renderer>();
+            var b = go.AddComponent<ThrownBomb>();
+            b.mat = new Material(r.sharedMaterial) { color = new Color(0.12f, 0.1f, 0.1f) };
+            r.sharedMaterial = b.mat;
+            b.from = from;
+            b.to = new Vector3(target.x, target.y + 0.2f, target.z);
+            b.damage = damage;
+            b.radius = radius;
+            go.transform.position = from;
+            return b;
+        }
+
+        void Update()
+        {
+            t += Time.deltaTime / FlightTime;
+            float k = Mathf.Clamp01(t);
+            Vector3 p = Vector3.Lerp(from, to, k) + Vector3.up * ArcHeight * 4f * k * (1f - k);
+            transform.position = p;
+            if (k < 1f) return;
+            for (int i = Zombie.All.Count - 1; i >= 0; i--)
+            {
+                var z = Zombie.All[i];
+                if (z == null || z.Health.IsDead) continue;
+                Vector3 d = z.transform.position - to; d.y = 0f;
+                if (d.magnitude <= radius) z.Health.TakeDamage(damage);
+            }
+            CombatVfx.Ring(to, 0.2f, radius, 0.3f, 0.25f, CombatVfx.ExplosionColor);
+            Destroy(gameObject);
+        }
+
+        void OnDestroy() { if (mat != null) Destroy(mat); }
     }
 }

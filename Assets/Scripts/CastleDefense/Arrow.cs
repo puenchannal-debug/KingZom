@@ -13,6 +13,15 @@ namespace CastleDefense
         float damage;
         float speed;
         float slowFactor = 1f, slowDuration;
+        float brittleBonus, brittleDuration;
+
+        /// โดนแล้วซอมบี้ "เปราะ" รับดาเมจจากทุกอย่างเพิ่ม bonus เป็นเวลา duration วินาที (ธนูของบาร์แลก Frost)
+        public Arrow WithBrittle(float bonus, float duration)
+        {
+            brittleBonus = bonus;
+            brittleDuration = duration;
+            return this;
+        }
         Vector3 lastAim;
 
         /// slowFactor < 1 = ลูกธนูน้ำแข็ง: โดนแล้วซอมบี้เดินช้าลง (0.5 = ครึ่งหนึ่ง) เป็นเวลา slowDuration วินาที
@@ -54,6 +63,7 @@ namespace CastleDefense
                 {
                     if (slowFactor < 1f) target.ApplySlow(slowFactor, slowDuration);
                     target.Health.TakeDamage(damage);
+                    if (brittleBonus > 0f && !target.Health.IsDead) target.Health.MakeVulnerable(brittleBonus, brittleDuration);
                 }
                 Destroy(gameObject);
                 return;
