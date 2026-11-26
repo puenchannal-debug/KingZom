@@ -84,6 +84,7 @@ namespace CastleDefense
             Health.OnDied += _ =>
             {
                 if (kind == UnitKind.Bomber) Explode();
+                if (!IsDummy) SfxManager.Play(Sfx.SoldierDie);
                 if (!IsDummy && SoldierManager.Instance != null) SoldierManager.Instance.OnSoldierDied(this);
                 Destroy(gameObject);
             };
@@ -201,6 +202,7 @@ namespace CastleDefense
             if (toTarget.magnitude <= attackRange && cooldown <= 0f)
             {
                 z.Health.TakeDamage(attackDamage);
+                SfxManager.Play(Sfx.Slash);
                 UnitAnimator.Attack(this);
                 cooldown = AttackCooldown;
                 CombatVfx.AttackRing(transform.position, attackRingRadius);

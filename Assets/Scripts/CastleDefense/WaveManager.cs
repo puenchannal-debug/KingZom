@@ -221,6 +221,7 @@ namespace CastleDefense
             while (true)
             {
                 CurrentWave++;
+                SfxManager.Play(Sfx.WaveStart);
                 int wave = CurrentWave;
                 BellUsesLeft = bellUsesPerWave;
 

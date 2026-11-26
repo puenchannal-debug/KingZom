@@ -332,6 +332,7 @@ namespace CastleDefense
                 if (d.magnitude <= radius) z.Health.TakeDamage(damage);
             }
             CombatVfx.Ring(to, 0.2f, radius, 0.3f, 0.25f, CombatVfx.ExplosionColor);
+            SfxManager.Play(Sfx.Explode, 0.6f); // ระเบิดลูกเล็ก (บาร์แลก Bomb ขว้างอัตโนมัติ) เบากว่าระเบิดใหญ่
             Destroy(gameObject);
         }
 

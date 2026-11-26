@@ -51,6 +51,19 @@ namespace CastleDefense
         public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
         public Vector3 BlockPosition => blockPoint ? blockPoint.position : meshCenter;
 
+        // ความกว้างของบานประตู (ขวางทางเดิน): ใช้หาจุดบนบานที่ใกล้ตัวละครที่สุด
+        // ทางแมพใหม่กว้าง ซอมบี้เดินเยื้องจากกลางทางได้ไกล ถ้าวัดระยะจากจุดกลางประตูอย่างเดียว ตัวที่เดินชิดขอบจะไม่ถูกขวาง = เดินทะลุ
+        Vector3 spanAxis = Vector3.right;
+        float halfSpan;
+
+        /// จุดบนบานประตูที่ใกล้ pos ที่สุด (ระดับเดียวกับจุดกลางประตู)
+        public Vector3 BlockPointFor(Vector3 pos)
+        {
+            Vector3 c = BlockPosition;
+            Vector3 d = pos - c; d.y = 0f;
+            return c + spanAxis * Mathf.Clamp(Vector3.Dot(d, spanAxis), -halfSpan, halfSpan);
+        }
+
         Renderer[] renderers;
         Material[][] originalMaterials;
         Collider[] colliders;
@@ -67,6 +80,9 @@ namespace CastleDefense
             colliders = GetComponentsInChildren<Collider>();
             Bounds b = MeshBounds(renderers);
             meshCenter = b.center;
+            // แกนยาวของประตู = ด้านที่กว้างกว่าในแนวราบ / ขยายอีกนิดกันหลุดตรงขอบวงกบ
+            if (b.size.x >= b.size.z) { spanAxis = Vector3.right; halfSpan = b.size.x * 0.5f + 0.5f; }
+            else { spanAxis = Vector3.forward; halfSpan = b.size.z * 0.5f + 0.5f; }
             sinkDepth = b.size.y * openSinkPercent;
             closedPos = transform.position;
             CreateClickArea(b);
@@ -112,6 +128,7 @@ namespace CastleDefense
         public void SetOpen(bool open)
         {
             if (IsBroken) return;
+            if (IsOpen != open) SfxManager.Play(Sfx.DoorOpen);
             IsOpen = open;
         }
 
@@ -207,7 +224,7 @@ namespace CastleDefense
             foreach (var d in All)
             {
                 if (d.IsPassable) continue;
-                Vector3 to = d.BlockPosition - pos;
+                Vector3 to = d.BlockPointFor(pos) - pos; // จุดบนบานที่ใกล้สุด ไม่ใช่จุดกลาง
                 to.y = 0f;
                 float dist = to.magnitude;
                 if (dist > bestDist) continue;

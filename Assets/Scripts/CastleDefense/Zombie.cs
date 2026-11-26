@@ -148,6 +148,7 @@ namespace CastleDefense
             Health.OnDied += _ =>
             {
                 if (Economy.Instance != null) Economy.Instance.AddGold(goldReward);
+                SfxManager.Play(Sfx.ZombieDie);
                 Destroy(gameObject);
             };
         }
@@ -238,15 +239,16 @@ namespace CastleDefense
             if (door != null)
             {
                 if (explodesOnDoor) { Explode(door); return; }
-                Face(door.BlockPosition);
+                Face(door.BlockPointFor(transform.position));
                 if (cooldown <= 0f)
                 {
                     door.Health.TakeDamage(attackDamage);
+                    SfxManager.Play(Sfx.DoorHit);
                     UnitAnimator.Attack(this);
                     cooldown = AttackCooldown;
                     CombatVfx.AttackRing(transform.position, attackRingRadius);
                 }
-                Vector3 toDoor = door.BlockPosition - transform.position; toDoor.y = 0f;
+                Vector3 toDoor = door.BlockPointFor(transform.position) - transform.position; toDoor.y = 0f;
                 Separate(toDoor.normalized); // ห้ามถูกดันทะลุประตู
                 return;
             }

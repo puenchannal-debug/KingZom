@@ -26,6 +26,7 @@ namespace CastleDefense
 
         public static void Explosion(Vector3 pos)
         {
+            SfxManager.Play(Sfx.Explode);
             Ring(pos, 0.5f, 5f, 0.5f, 0.5f, ExplosionColor);
             Ring(pos, 0.2f, 3f, 0.35f, 0.35f, AttackColor);
         }

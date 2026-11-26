@@ -92,6 +92,7 @@ namespace CastleDefense
             foreach (var pos in SpotPositions(p))
                 e.Dummies.Add(sm.SpawnDummy(pos, damageRatio, guardRange, dummyColor));
             e.SkillReadyAt = Time.time + cooldown;
+            SfxManager.Play(Sfx.Skill);
             CombatVfx.Ring(p, 0.3f, guardRange, 0.6f, 0.25f, SkillColor);
         }
 

@@ -27,6 +27,7 @@ namespace CastleDefense
         /// slowFactor < 1 = ลูกธนูน้ำแข็ง: โดนแล้วซอมบี้เดินช้าลง (0.5 = ครึ่งหนึ่ง) เป็นเวลา slowDuration วินาที
         public static Arrow Shoot(Vector3 from, Zombie target, float damage, float speed, float slowFactor = 1f, float slowDuration = 0f)
         {
+            SfxManager.Play(Sfx.ArrowShoot);
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = "Arrow";
             Destroy(go.GetComponent<Collider>());

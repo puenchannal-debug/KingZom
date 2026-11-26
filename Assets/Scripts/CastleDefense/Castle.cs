@@ -17,6 +17,7 @@ namespace CastleDefense
         {
             if (IsEnded) return;
             IsGameOver = true;
+            SfxManager.Play(Sfx.Lose);
             GameSpeed.SetEndPause(true);
             Debug.Log("GAME OVER - ซอมบี้บุกเข้าปราสาท");
         }
@@ -25,6 +26,7 @@ namespace CastleDefense
         {
             if (IsEnded) return;
             IsVictory = true;
+            SfxManager.Play(Sfx.Win);
             GameSession.MarkCleared(GameSession.Mode);
             GameSpeed.SetEndPause(true);
             Debug.Log("VICTORY - รอดครบทุก wave");

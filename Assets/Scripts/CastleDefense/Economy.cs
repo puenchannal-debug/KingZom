@@ -87,6 +87,7 @@ namespace CastleDefense
         {
             if (Gold < amount) return false;
             Gold -= amount;
+            if (amount > 0) SfxManager.Play(Sfx.Buy);
             OnChanged?.Invoke();
             return true;
         }
@@ -128,6 +129,7 @@ namespace CastleDefense
                 return false;
             }
             if (!door.ApplyMetal(metalDoorBonus)) return false;
+            SfxManager.Play(Sfx.DoorRepair);
             MetalDoors--;
             OnChanged?.Invoke();
             return true;
@@ -169,6 +171,7 @@ namespace CastleDefense
                 return false;
             }
             if (!door.Repair(repairPercent)) return false;
+            SfxManager.Play(Sfx.DoorRepair);
             RepairKits--;
             OnChanged?.Invoke();
             return true;

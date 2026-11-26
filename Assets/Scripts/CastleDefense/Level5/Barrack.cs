@@ -278,6 +278,7 @@ namespace CastleDefense
                     traps.Add(BombTrap.Spawn(point, bombDamage, bombRadius, bombFuse, bombStun));
                     break;
             }
+            SfxManager.Play(Sfx.Skill);
             var cs = Charges;
             for (int i = 0; i < cs.Length; i++) if (cs[i] <= 0f) { cs[i] = Cooldown; break; } // ใช้ครั้งที่พร้อมอยู่ 1 ครั้ง
             return true;

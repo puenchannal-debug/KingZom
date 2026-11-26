@@ -94,6 +94,7 @@ namespace CastleDefense
             var wm = WaveManager.Instance;
             if (wm == null || !wm.TryUseBell()) { Debug.Log("กดกระดิ่งครบจำนวนใน wave นี้แล้ว"); return false; }
             ringTimer = lureDuration;
+            SfxManager.Play(Sfx.Bell);
             lured.Clear();
             if (visual != null) visual.material.color = ringColor;
             if (ringLight != null) ringLight.enabled = true;

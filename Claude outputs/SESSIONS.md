@@ -11,6 +11,8 @@
 
 ## เสร็จแล้ว
 
+| ใส่เสียงเอฟเฟกต์ + BGM (SfxManager ใหม่ สุ่มไฟล์เมื่อมีหลายอัน / BGM เกม = BGM 1, หน้าเลือกด่าน = BGM5 ดัง 25%) | ทั้งเกม | `SfxManager.cs` (ใหม่), `Resources/CastleDefense/Audio/*` (28 ไฟล์), จุดเรียกเสียงใน `Zombie.cs`, `Soldier.cs`, `Arrow.cs`, `CombatVfx.cs`, `Door.cs`, `Economy.cs`, `Bell.cs`, `WaveManager.cs`, `Castle.cs`, `DummySkill.cs`, `Level5/Barrack.cs`, `Level5/BarrackSkills.cs` | 2026-11-26 (แก้โค้ดแล้ว ปืนเทสเอง) |
+| แก้ซอมบี้เดินทะลุประตู (วัดระยะถึงบานประตูทั้งบาน ไม่ใช่แค่จุดกลาง) | ทั้งเกม | `Door.cs` (BlockPointFor()), `Zombie.cs` | 2026-11-26 (แก้โค้ดแล้ว ปืนเทสเอง) |
 | สร้างบาร์แลกได้เฉพาะสายที่พายูนิตมา (Archer=Arrow / Frost Archer=Frost / Bomber=Bomb) | ด่าน 2-4 | `Level5/BarrackSpot.cs`, `Level5/BarracksController.cs` | 2026-11-26 (แก้โค้ดแล้ว ปืนเทสเอง) |
 | Frost สกิลแค่ทำให้ช้า (ไม่แช่แข็ง) + ทุ่นระเบิดเบาลงแต่สตัน | ด่าน 2-4 | `Zombie.cs` (Stun()), `Level5/Barrack.cs`, `Level5/BarrackSkills.cs` | 2026-11-26 (แก้โค้ดแล้ว ปืนเทสเอง) |
 | จัดด่านใหม่: ทุกด่านใช้แมพใหม่ (ซีน Level5) / ด่าน 1 ทหาร / ด่าน 2 บาร์แลก Arrow + Archer / ด่าน 3 wave เดิม + ปลดล็อก Frost, Bomber, S Soldier, บาร์แลกครบ / ด่าน 4 = ด่าน 5 เดิม / เอา Endless + ด่านบ้านติดเชื้อออก | ทั้งเกม | `LevelData.cs`, `LoadoutScreen.cs`, `Economy.cs`, `Level4/LevelSceneTag.cs`, `Level5/BarrackSpot.cs`, `Level5/BarracksController.cs`, `Editor/AutoOpenMainScene.cs`, `ProjectSettings/EditorBuildSettings.asset` (Level5 เป็นซีนแรก) | 2026-11-26 (แก้โค้ดแล้ว ปืนเทสเอง) |
