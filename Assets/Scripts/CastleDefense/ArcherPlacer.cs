@@ -42,6 +42,12 @@ namespace CastleDefense
         [Min(0.1f)] public float snapDistance = 3f;
         [Tooltip("ระยะห่างขั้นต่ำระหว่างนักธนู")]
         [Min(0f)] public float minSpacing = 2f;
+        [Header("ปรับระยะกำแพงแยกแต่ละด้าน (0 = ใช้ wallInset) หน่วยในฉาก")]
+        [Tooltip("จากกึ่งกลางทางล่าง (ฝั่งปราสาท) ถึงแนวกำแพง")] [Min(0f)] public float insetNear = 0f;
+        [Tooltip("จากกึ่งกลางทางบน (ฝั่งไกล) ถึงแนวกำแพง")] [Min(0f)] public float insetFar = 0f;
+        [Tooltip("จากกึ่งกลางทางข้าง (ซ้าย/ขวาสุด) ถึงแนวกำแพง")] [Min(0f)] public float insetSide = 0f;
+        [Tooltip("จากกึ่งกลางทางกลางถึงแนวกำแพง")] [Min(0f)] public float insetMid = 0f;
+        [Tooltip("ครึ่งความกว้างทางเดินค่ากลาง (0 = คิดจาก wallInset)")] [Min(0f)] public float laneHalfOverride = 0f;
 
         static readonly Color ValidColor = new Color(0.2f, 0.9f, 0.3f);
         static readonly Color InvalidColor = new Color(0.95f, 0.2f, 0.2f);
@@ -135,6 +141,7 @@ namespace CastleDefense
         public bool BuildWalls()
         {
             wallRects.Clear();
+            if (warnedNoNodes) return false; // แมพนี้ไม่มีกำแพงใน (เช่น ด่าน 4) ไม่ต้องหาซ้ำทุกเฟรม
             PathNode nl = FindNode("Corner_NearLeft"), nr = FindNode("Corner_NearRight"),
                      fl = FindNode("Corner_FarLeft"), jm = FindNode("Junction_Mid");
             if (nl == null || nr == null || fl == null || jm == null)
@@ -149,13 +156,15 @@ namespace CastleDefense
             Vector3 f = o - fl.Position; f.y = 0f; float h = f.magnitude; f /= h;  // แกนไกล -> ปราสาท
             float xm = Vector3.Dot(jm.Position - o, r);
             float i = wallInset * w;
-            laneHalf = i * 0.85f; // เว้นความหนากำแพง
+            laneHalf = laneHalfOverride > 0f ? laneHalfOverride : i * 0.85f; // เว้นความหนากำแพง
+            float iN = insetNear > 0f ? insetNear : i, iF = insetFar > 0f ? insetFar : i;
+            float iS = insetSide > 0f ? insetSide : i, iM = insetMid > 0f ? insetMid : i;
             wallTopY = o.y + wallHeight;
             Vector3 origin = new Vector3(o.x, wallTopY, o.z);
 
             Vector3 P(float x, float y) => origin + r * x + f * y;
-            wallRects.Add(new[] { P(i, -i), P(xm - i, -i), P(xm - i, -h + i), P(i, -h + i) });         // บล็อกซ้าย
-            wallRects.Add(new[] { P(xm + i, -i), P(w - i, -i), P(w - i, -h + i), P(xm + i, -h + i) }); // บล็อกขวา
+            wallRects.Add(new[] { P(iS, -iN), P(xm - iM, -iN), P(xm - iM, -h + iF), P(iS, -h + iF) });         // บล็อกซ้าย
+            wallRects.Add(new[] { P(xm + iM, -iN), P(w - iS, -iN), P(w - iS, -h + iF), P(xm + iM, -h + iF) }); // บล็อกขวา
             return true;
         }
 
@@ -250,20 +259,34 @@ namespace CastleDefense
             int price = Price(kind); // จ่ายไปแล้วตอนซื้อเข้าคลัง
             if (Stock(kind) <= 0) { Cancel(); return; }
             stock[kind] = Stock(kind) - 1;
+            SpawnAt(spot, kind, price);
+            Cancel();
+        }
+
+        /// หยิบจากคลัง 1 ตัว (ซื้อไว้แล้วยังไม่ได้วาง) ใช้กับตึกนักธนูด่าน 4
+        public bool TakeFromStock(UnitKind k)
+        {
+            if (Stock(k) <= 0) return false;
+            stock[k] = Stock(k) - 1;
+            return true;
+        }
+
+        /// สร้างนักธนูที่จุด spot (ไม่ยุ่งกับคลัง/เงิน) spent = เงินที่ลงไป ใช้คิดราคาขาย
+        public Archer SpawnAt(Vector3 spot, UnitKind kind, int spent)
+        {
             Archer a = archerPrefab != null ? Instantiate(archerPrefab, spot, Quaternion.identity)
                                             : UnitFactory.CreateArcher(spot, kind);
             a.name = $"{UnitCatalog.Name(kind)}_{Count(kind) + 1}";
             if (kind == UnitKind.FrostArcher)
             {
                 a.MakeFrost(frostDamageRatio);
-                if (archerPrefab != null)
-                    foreach (var r in a.GetComponentsInChildren<Renderer>()) r.material.color = UnitCatalog.Tint(kind);
+                if (archerPrefab != null) UnitLook.ApplyFrostArcher(a.gameObject); // เสื้อฟ้า ผมเหลือง
             }
             a.transform.localScale = Vector3.one * ArcherScale();
             a.SetBaseScale();
-            a.TotalSpent = price;
+            a.TotalSpent = spent;
             a.gameObject.AddComponent<Pickable>();
-            Cancel();
+            return a;
         }
 
         // ---------- ภาพตอนวาง ----------

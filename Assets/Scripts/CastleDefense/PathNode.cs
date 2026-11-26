@@ -7,6 +7,8 @@ namespace CastleDefense
     public class PathNode : MonoBehaviour
     {
         public List<PathNode> neighbors = new List<PathNode>();
+        [Tooltip("ครึ่งความกว้างทางเดินแถวจุดนี้ (0 = ใช้ค่ากลางของแมพ) เส้นทางระหว่าง 2 จุดใช้ค่าที่แคบกว่า")]
+        [Min(0f)] public float laneHalfWidth = 0f;
 
         public Vector3 Position => transform.position;
 

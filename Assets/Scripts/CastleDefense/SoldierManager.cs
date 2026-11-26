@@ -43,7 +43,8 @@ namespace CastleDefense
 
         [Header("Soldier II (ทหารชั้นสูง)")]
         [Min(0)] public int eliteCost = 75;
-        [Min(1)] public int eliteLimit = 2;
+        [Tooltip("S Soldier ซื้อได้สูงสุดกี่ตัว")]
+        [Min(1)] public int sSoldierMax = 1;
         [Min(1f)] public float eliteHP = 200f;
         [Min(0f)] public float eliteDamage = 35f;
         [Tooltip("ขนาดเทียบกับทหาร")]
@@ -90,7 +91,7 @@ namespace CastleDefense
         public IReadOnlyList<Soldier> DeployedOf(UnitKind k) => Dep(k);
         public int Total(UnitKind k) => Res(k).Count + Dep(k).Count;
 
-        public int Max(UnitKind k) => k == UnitKind.Bomber ? bomberLimit : k == UnitKind.Elite ? eliteLimit : maxSoldiers;
+        public int Max(UnitKind k) => k == UnitKind.Bomber ? bomberLimit : k == UnitKind.Elite ? sSoldierMax : maxSoldiers;
         public int Price(UnitKind k) => k == UnitKind.Bomber ? bomberPriceGold : k == UnitKind.Elite ? eliteCost : soldierPrice;
         /// ประเภทที่ส่งออกด้วยการลากไปวางหลังประตู
         public static bool IsDragDeployed(UnitKind k) => k == UnitKind.Bomber || k == UnitKind.Elite;
@@ -278,6 +279,37 @@ namespace CastleDefense
             OnChanged?.Invoke();
             return true;
         }
+
+        /// ส่งตัวที่เลือดมากสุดในปราสาทเดินตาม path ที่กำหนดเอง ถึงปลายทางแล้วเรียก onArrive (ไม่กลับเข้าปราสาทเอง)
+        /// ใช้กับด่าน 4: ส่งทหารเข้าบ้าน (ตัวนั้นยังนับเป็น "ข้างนอก" อยู่)
+        public Soldier SendAlong(UnitKind k, List<Vector3> path, Action<Soldier> onArrive)
+        {
+            if (GameEnded || path == null || path.Count < 2) return null;
+            var from = Res(k);
+            if (from.Count == 0) return null;
+            Soldier best = from[0];
+            foreach (var s in from) if (s.Health.CurrentHP > best.Health.CurrentHP) best = s;
+            from.Remove(best);
+            Dep(k).Add(best);
+            best.gameObject.SetActive(true);
+            best.RouteEndOverride = onArrive;
+            best.Deploy(path);
+            OnChanged?.Invoke();
+            return best;
+        }
+
+        /// ให้ตัวที่อยู่ข้างนอกอยู่แล้ว (เช่น ประจำบ้านในด่าน 4) เดินตาม path ใหม่ สุดทางแล้วกลับเข้าปราสาทตามปกติ
+        public bool Redeploy(Soldier s, List<Vector3> path)
+        {
+            if (s == null || GameEnded || path == null || path.Count < 2) return false;
+            s.RouteEndOverride = null;
+            s.gameObject.SetActive(true);
+            s.Deploy(path);
+            OnChanged?.Invoke();
+            return true;
+        }
+
+        public void NotifyChanged() => OnChanged?.Invoke();
 
         public void OnSoldierReturned(Soldier s)
         {

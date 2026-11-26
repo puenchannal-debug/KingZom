@@ -704,6 +704,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CastleDefense.Economy
   startGold: 80
   startGoldLevel2: 100
+  startGoldLevel5: 150
+  startGoldBarrackIntro: 120
   repairKitPrice: 30
   startingRepairKits: 1
   repairPercent: 1
@@ -935,6 +937,11 @@ MonoBehaviour:
   wallHeight: 3
   snapDistance: 3
   minSpacing: 2
+  insetNear: 0
+  insetFar: 0
+  insetSide: 0
+  insetMid: 0
+  laneHalfOverride: 0
 --- !u!1001 &168025407
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1580,6 +1587,7 @@ MonoBehaviour:
   neighbors:
   - {fileID: 1095852292}
   - {fileID: 1004376999}
+  laneHalfWidth: 0
 --- !u!4 &409607948
 Transform:
   m_ObjectHideFlags: 0
@@ -1797,6 +1805,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CastleDefense.PathNode
   neighbors:
   - {fileID: 559058973}
+  laneHalfWidth: 0
 --- !u!4 &421050620
 Transform:
   m_ObjectHideFlags: 0
@@ -2220,6 +2229,7 @@ MonoBehaviour:
   - {fileID: 1004376999}
   - {fileID: 1770543476}
   - {fileID: 421050619}
+  laneHalfWidth: 0
 --- !u!4 &559058974
 Transform:
   m_ObjectHideFlags: 0
@@ -3003,6 +3013,7 @@ MonoBehaviour:
   - {fileID: 1028886626}
   - {fileID: 1073054767}
   - {fileID: 1770543476}
+  laneHalfWidth: 0
 --- !u!4 &938169493
 Transform:
   m_ObjectHideFlags: 0
@@ -3141,6 +3152,7 @@ MonoBehaviour:
   neighbors:
   - {fileID: 409607947}
   - {fileID: 559058973}
+  laneHalfWidth: 0
 --- !u!4 &1004377000
 Transform:
   m_ObjectHideFlags: 0
@@ -3187,6 +3199,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CastleDefense.PathNode
   neighbors:
   - {fileID: 938169492}
+  laneHalfWidth: 0
 --- !u!4 &1028886627
 Transform:
   m_ObjectHideFlags: 0
@@ -3313,6 +3326,7 @@ MonoBehaviour:
   neighbors:
   - {fileID: 1095852292}
   - {fileID: 1646008087}
+  laneHalfWidth: 0
 --- !u!4 &1042261833
 Transform:
   m_ObjectHideFlags: 0
@@ -3360,6 +3374,7 @@ MonoBehaviour:
   neighbors:
   - {fileID: 2081632629}
   - {fileID: 938169492}
+  laneHalfWidth: 0
 --- !u!4 &1073054768
 Transform:
   m_ObjectHideFlags: 0
@@ -3408,6 +3423,7 @@ MonoBehaviour:
   - {fileID: 1385581452}
   - {fileID: 1042261832}
   - {fileID: 409607947}
+  laneHalfWidth: 0
 --- !u!4 &1095852293
 Transform:
   m_ObjectHideFlags: 0
@@ -4884,6 +4900,7 @@ MonoBehaviour:
   neighbors:
   - {fileID: 1095852292}
   - {fileID: 938169492}
+  laneHalfWidth: 0
 --- !u!4 &1385581453
 Transform:
   m_ObjectHideFlags: 0
@@ -5036,6 +5053,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CastleDefense.PathNode
   neighbors:
   - {fileID: 2081632629}
+  laneHalfWidth: 0
 --- !u!4 &1476110651
 Transform:
   m_ObjectHideFlags: 0
@@ -5194,6 +5212,34 @@ MonoBehaviour:
   tankReward: 12
   tankSize: 1.5
   tankColor: {r: 0.25, g: 0.55, b: 1, a: 1}
+  introWaves:
+  - normal: 3
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 0
+    fromRight: 0
+    fromExtra: 0
+    spawnInterval: 1.5
+    roundDelay: 6
+  - normal: 4
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 0
+    fromRight: 0
+    fromExtra: 0
+    spawnInterval: 1.5
+    roundDelay: 6
+  - normal: 6
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 0
+    fromExtra: 0
+    spawnInterval: 1.5
+    roundDelay: 6
   levelOne:
   - normal: 4
     bombers: 0
@@ -5201,6 +5247,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 0
     fromRight: 0
+    fromExtra: 0
     spawnInterval: 1.2
     roundDelay: 6
   - normal: 6
@@ -5209,6 +5256,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 0
+    fromExtra: 0
     spawnInterval: 1.1
     roundDelay: 6
   - normal: 8
@@ -5217,6 +5265,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 1
+    fromExtra: 0
     spawnInterval: 1
     roundDelay: 6
   - normal: 8
@@ -5225,6 +5274,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 1
+    fromExtra: 0
     spawnInterval: 1
     roundDelay: 6
   - normal: 10
@@ -5233,6 +5283,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 1
+    fromExtra: 0
     spawnInterval: 0.9
     roundDelay: 5
   levelTwoWaves:
@@ -5242,6 +5293,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 0
+    fromExtra: 0
     spawnInterval: 1
     roundDelay: 6
   - normal: 8
@@ -5250,6 +5302,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 0
     fromRight: 1
+    fromExtra: 0
     spawnInterval: 0.9
     roundDelay: 6
   - normal: 9
@@ -5258,6 +5311,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 1
+    fromExtra: 0
     spawnInterval: 0.9
     roundDelay: 6
   - normal: 10
@@ -5266,6 +5320,7 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 1
+    fromExtra: 0
     spawnInterval: 0.8
     roundDelay: 5
   - normal: 12
@@ -5274,6 +5329,99 @@ MonoBehaviour:
     fromMid: 1
     fromLeft: 1
     fromRight: 1
+    fromExtra: 0
+    spawnInterval: 0.7
+    roundDelay: 5
+  level4Waves:
+  - normal: 5
+    bombers: 0
+    tanks: 0
+    fromMid: 0
+    fromLeft: 1
+    fromRight: 0
+    fromExtra: 0
+    spawnInterval: 1.2
+    roundDelay: 6
+  - normal: 8
+    bombers: 0
+    tanks: 0
+    fromMid: 0
+    fromLeft: 1
+    fromRight: 0
+    fromExtra: 1
+    spawnInterval: 1
+    roundDelay: 6
+  - normal: 9
+    bombers: 0
+    tanks: 1
+    fromMid: 1
+    fromLeft: 0
+    fromRight: 1
+    fromExtra: 0
+    spawnInterval: 1
+    roundDelay: 6
+  - normal: 12
+    bombers: 1
+    tanks: 1
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    fromExtra: 0
+    spawnInterval: 0.9
+    roundDelay: 5
+  - normal: 14
+    bombers: 2
+    tanks: 2
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    fromExtra: 1
+    spawnInterval: 0.8
+    roundDelay: 5
+  level5Waves:
+  - normal: 8
+    bombers: 0
+    tanks: 0
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 0
+    fromExtra: 0
+    spawnInterval: 1
+    roundDelay: 6
+  - normal: 10
+    bombers: 0
+    tanks: 1
+    fromMid: 1
+    fromLeft: 0
+    fromRight: 1
+    fromExtra: 0
+    spawnInterval: 0.9
+    roundDelay: 6
+  - normal: 12
+    bombers: 1
+    tanks: 1
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    fromExtra: 0
+    spawnInterval: 0.9
+    roundDelay: 6
+  - normal: 14
+    bombers: 2
+    tanks: 2
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    fromExtra: 0
+    spawnInterval: 0.8
+    roundDelay: 5
+  - normal: 16
+    bombers: 2
+    tanks: 3
+    fromMid: 1
+    fromLeft: 1
+    fromRight: 1
+    fromExtra: 0
     spawnInterval: 0.7
     roundDelay: 5
   groupSize: 4
@@ -5871,7 +6019,7 @@ MonoBehaviour:
   soldierPrice: 30
   sellRefundPercent: 0.3
   eliteCost: 75
-  eliteLimit: 2
+  sSoldierMax: 1
   eliteHP: 200
   eliteDamage: 35
   eliteSize: 1.2
@@ -5933,6 +6081,7 @@ MonoBehaviour:
   neighbors:
   - {fileID: 1042261832}
   - {fileID: 2081632629}
+  laneHalfWidth: 0
 --- !u!4 &1646008088
 Transform:
   m_ObjectHideFlags: 0
@@ -6246,6 +6395,7 @@ MonoBehaviour:
   neighbors:
   - {fileID: 559058973}
   - {fileID: 938169492}
+  laneHalfWidth: 0
 --- !u!4 &1770543477
 Transform:
   m_ObjectHideFlags: 0
@@ -7435,6 +7585,7 @@ MonoBehaviour:
   - {fileID: 1646008087}
   - {fileID: 1073054767}
   - {fileID: 1476110650}
+  laneHalfWidth: 0
 --- !u!4 &2081632630
 Transform:
   m_ObjectHideFlags: 0

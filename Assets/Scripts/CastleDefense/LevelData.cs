@@ -6,10 +6,13 @@ namespace CastleDefense
 {
     public enum GameMode
     {
-        Level1,   // Introduction: 3 wave ซอมบี้ธรรมดาอย่างเดียว ใช้ได้แค่ Soldier
-        Level2,   // 5 wave ธรรมดา + Tank (เดิมคือด่าน 1) ต้องชนะด่าน 1 ก่อน
-        Level3,   // 5 wave ธรรมดา + ระเบิด + Tank (เดิมคือด่าน 2) ต้องชนะด่าน 2 ก่อน
-        Endless,  // wave ไม่รู้จบ (สูตร 15 + n)
+        // ทุกด่านเล่นบนแมพใหม่ (ซีน Level5 = แมพขยายจาก Blender) / ชื่อ enum เดิมไว้ ไม่ให้เลขเลื่อน
+        Level1,   // ด่าน 1 สอนซื้อ/ส่งทหาร: ซอมบี้ธรรมดา ใช้ได้แค่ Soldier ไม่มีบาร์แลก
+        Level2,   // ด่าน 2 สอนบาร์แลก + นักธนู: Soldier, Archer + บาร์แลก Arrow
+        Level3,   // ด่าน 3 (wave เดิมของด่าน 3): ธรรมดา + ระเบิด + Tank / ปลดล็อก Frost, Bomber, S Soldier + บาร์แลกครบ
+        Endless,  // ไม่ใช้แล้ว (เอาออกจากหน้าเลือกด่าน)
+        Level4,   // ไม่ใช้แล้ว: แมพบ้านติดเชื้อ (ซีน Level4) เก็บไฟล์ไว้เฉยๆ
+        Level5,   // ด่าน 4 (เดิมด่าน 5): บาร์แลกครบ wave ยากสุด
     }
 
     /// ค่าที่ต้องจำข้ามการโหลดซีนใหม่ (Restart / Menu)
@@ -27,13 +30,24 @@ namespace CastleDefense
         /// ด่านสูงสุดที่ชนะแล้ว (บันทึกไว้ในเครื่อง ปิดเกมแล้วยังอยู่) 0 = ยังไม่ชนะด่านไหน
         public static int ClearedLevel => PlayerPrefs.GetInt(ClearedKey, 0);
 
-        public static int LevelNumber(GameMode m) => m == GameMode.Level1 ? 1 : m == GameMode.Level2 ? 2 : m == GameMode.Level3 ? 3 : 0;
+        /// เลขด่านที่โชว์ผู้เล่น (Level5 = ด่าน 4 / Level4, Endless ไม่ใช้แล้ว = 0)
+        public static int LevelNumber(GameMode m) => m == GameMode.Level1 ? 1 : m == GameMode.Level2 ? 2 : m == GameMode.Level3 ? 3 : m == GameMode.Level5 ? 4 : 0;
+        /// ด่านที่เล่นบนแมพใหม่
+        public static bool IsNewMapMode(GameMode m) => m == GameMode.Level1 || m == GameMode.Level2 || m == GameMode.Level3 || m == GameMode.Level5;
+
+        /// ชื่อซีนของด่านที่ใช้แมพแยก (ด่าน 4)
+        public const string Level4Scene = "Level4";
+        public const string Level5Scene = "Level5";
+        /// ซีนนี้เป็นซีนของด่านที่ใช้แมพแยกไหม (ด่าน 4 / 5)
+        public static bool IsLevelScene(string sceneName) => sceneName == Level4Scene || sceneName == Level5Scene;
+        /// ซีนที่ด่านนี้ต้องเล่น (null = ซีนหลัก = ซีนแรกใน Build Settings)
+        public static string SceneFor(GameMode m) => m == GameMode.Level4 ? Level4Scene : IsNewMapMode(m) ? Level5Scene : null;
 
         /// เล่นด่านนี้ได้ไหม (ต้องชนะด่านก่อนหน้า / Endless เล่นได้ตลอด)
         /// ใน Unity Editor ปลดล็อกทุกด่านไว้ให้เทสต์ (build เว็บยังต้องชนะด่านก่อนหน้า)
         public static bool UnlockAllForTesting => Application.isEditor;
 
-        public static bool IsModeUnlocked(GameMode m) => UnlockAllForTesting || m == GameMode.Endless || LevelNumber(m) <= ClearedLevel + 1;
+        public static bool IsModeUnlocked(GameMode m) => UnlockAllForTesting || LevelNumber(m) <= ClearedLevel + 1;
 
         /// ด่านถัดไป (ไม่มี = false)
         public static bool TryNextLevel(GameMode m, out GameMode next)
@@ -41,6 +55,7 @@ namespace CastleDefense
             next = m;
             if (m == GameMode.Level1) { next = GameMode.Level2; return true; }
             if (m == GameMode.Level2) { next = GameMode.Level3; return true; }
+            if (m == GameMode.Level3) { next = GameMode.Level5; return true; } // ด่าน 3 -> ด่าน 4 (Level5)
             return false;
         }
 
@@ -74,6 +89,8 @@ namespace CastleDefense
         public bool fromMid = true;
         public bool fromLeft;
         public bool fromRight;
+        [Tooltip("ประตูเกิดที่ 4 (ใช้กับแมพที่มีจุดเกิด 4 จุด เช่น ด่าน 4)")]
+        public bool fromExtra;
         [Tooltip("ระยะห่างระหว่างตัวในรอบเดียวกัน (วินาที)")]
         [Min(0.05f)] public float spawnInterval = 0.8f;
         [Tooltip("พักระหว่างรอบปล่อย (วินาที)")]

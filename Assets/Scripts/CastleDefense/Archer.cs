@@ -72,6 +72,13 @@ namespace CastleDefense
             baseSpeed = attackSpeed;
         }
 
+        /// คูณระยะยิงพื้นฐาน (เช่น ยืนบนตึกนักธนูในด่าน 4) อัปเกรดทีหลังก็ยังคิดจากค่านี้
+        public void ScaleRange(float multiplier)
+        {
+            range *= multiplier;
+            baseRange *= multiplier;
+        }
+
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
 

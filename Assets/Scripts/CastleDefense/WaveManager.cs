@@ -64,6 +64,10 @@ namespace CastleDefense
 
         [Header("Level 3 (เดิมคือด่าน 2)")]
         public WaveDef[] levelTwoWaves = DefaultLevel2();
+        [Header("Level 4 (แมพใหม่ 4 จุดเกิด)")]
+        public WaveDef[] level4Waves = DefaultLevel4();
+        [Header("Level 5 (แมพขยาย + บาร์แลก)")]
+        public WaveDef[] level5Waves = DefaultLevel5();
         [Tooltip("ประตูละไม่เกินกี่ตัวต่อรอบ")]
         [Min(1)] public int groupSize = 4;
 
@@ -99,7 +103,7 @@ namespace CastleDefense
         /// จำนวน wave ทั้งหมด (0 = Endless)
         public int TotalWaves => LevelWaves != null ? LevelWaves.Length : 0;
         /// wave ของด่านที่เล่นอยู่ (Endless = null)
-        public WaveDef[] LevelWaves => Mode == GameMode.Level1 ? introWaves : Mode == GameMode.Level2 ? levelOne : Mode == GameMode.Level3 ? levelTwoWaves : null;
+        public WaveDef[] LevelWaves => Mode == GameMode.Level1 ? introWaves : Mode == GameMode.Level2 ? levelOne : Mode == GameMode.Level3 ? levelTwoWaves : Mode == GameMode.Level4 ? level4Waves : Mode == GameMode.Level5 ? level5Waves : null;
         public int RemainingToSpawn { get; private set; }
         public int AliveCount => Zombie.All.Count;
         public float NextWaveTimer { get; private set; }
@@ -151,6 +155,28 @@ namespace CastleDefense
             new WaveDef(9,  1, 1, true, true,  true,  0.9f, 6f),
             new WaveDef(10, 1, 1, true, true,  true,  0.8f, 5f),
             new WaveDef(12, 2, 2, true, true,  true,  0.7f, 5f),
+        };
+
+        /// ด่าน 4 (แมพใหม่): จุดเกิด 4 จุด = กลาง(บนกลาง) / ซ้าย(บนซ้าย) / ขวา / extra(ล่างซ้าย)
+        public static WaveDef[] DefaultLevel4() => new[]
+        {
+            //           ปกติ ระเบิด Tank  กลาง   ซ้าย   ขวา   ถี่    พักรอบ
+            new WaveDef(5,  0, 0, false, true,  false, 1.2f, 6f),                       // บนซ้าย: ผ่านหน้าบ้านติดเชื้อ
+            new WaveDef(8,  0, 0, false, true,  false, 1.0f, 6f) { fromExtra = true },  // ฝั่งซ้าย 2 ทาง
+            new WaveDef(9,  0, 1, true,  false, true,  1.0f, 6f),                       // ฝั่งขวา 2 ทาง
+            new WaveDef(12, 1, 1, true,  true,  true,  0.9f, 5f),
+            new WaveDef(14, 2, 2, true,  true,  true,  0.8f, 5f) { fromExtra = true },  // ครบ 4 ทาง
+        };
+
+        /// ด่าน 5 (แมพขยาย 3 ทางเกิด + บาร์แลก): ยากกว่าด่าน 3 ทุก wave
+        public static WaveDef[] DefaultLevel5() => new[]
+        {
+            //           ปกติ ระเบิด Tank  กลาง  ซ้าย   ขวา   ถี่    พักรอบ
+            new WaveDef(8,  0, 0, true, true,  false, 1.0f, 6f),
+            new WaveDef(10, 0, 1, true, false, true,  0.9f, 6f),
+            new WaveDef(12, 1, 1, true, true,  true,  0.9f, 6f),
+            new WaveDef(14, 2, 2, true, true,  true,  0.8f, 5f),
+            new WaveDef(16, 2, 3, true, true,  true,  0.7f, 5f),
         };
 
         void Awake()
@@ -264,6 +290,7 @@ namespace CastleDefense
             if (def.fromMid && spawnPoints.Length > 0) gates.Add(spawnPoints[0]);
             if (def.fromLeft && spawnPoints.Length > 1) gates.Add(spawnPoints[1]);
             if (def.fromRight && spawnPoints.Length > 2) gates.Add(spawnPoints[2]);
+            if (def.fromExtra && spawnPoints.Length > 3) gates.Add(spawnPoints[3]);
             if (gates.Count == 0 && spawnPoints.Length > 0) gates.Add(spawnPoints[0]);
             return gates;
         }
@@ -271,26 +298,26 @@ namespace CastleDefense
         // ---------- Level ----------
         IEnumerator RunLevelWave(WaveDef def)
         {
-            var queue = BuildQueue(def.normal, def.bombers, def.tanks);
+            // Queue (FIFO): ตัวที่อยู่หัวแถวออกก่อน ใช้ Dequeue ดึงทีละตัว
+            var queue = new Queue<ZombieType>(BuildQueue(def.normal, def.bombers, def.tanks));
             RemainingToSpawn = queue.Count;
             Debug.Log($"[WaveManager] Wave {CurrentWave}/{TotalWaves}: {def.normal} normal + {def.bombers} bomber + {def.tanks} tank");
             var gates = GatesOf(def);
 
-            int qi = 0;
-            while (qi < queue.Count)
+            while (queue.Count > 0)
             {
                 // 1 รอบ: ทุกประตูปล่อยพร้อมกัน ประตูละไม่เกิน groupSize ตัว
-                for (int k = 0; k < groupSize && qi < queue.Count; k++)
+                for (int k = 0; k < groupSize && queue.Count > 0; k++)
                 {
                     foreach (var g in gates)
                     {
-                        if (qi >= queue.Count) break;
-                        SpawnZombie(g, queue[qi++]);
+                        if (queue.Count == 0) break;
+                        SpawnZombie(g, queue.Dequeue());
                         RemainingToSpawn--;
                     }
                     yield return new WaitForSeconds(def.spawnInterval);
                 }
-                if (qi < queue.Count) yield return new WaitForSeconds(def.roundDelay);
+                if (queue.Count > 0) yield return new WaitForSeconds(def.roundDelay);
             }
         }
 
@@ -300,12 +327,11 @@ namespace CastleDefense
             int total = ZombiesForWave(CurrentWave, baseCount, perWave);
             int bombers = CurrentWave >= 3 ? CurrentWave / 3 : 0;
             int tanks = CurrentWave >= 5 ? CurrentWave / 5 : 0;
-            var queue = BuildQueue(Mathf.Max(0, total - bombers - tanks), bombers, tanks);
+            var queue = new Queue<ZombieType>(BuildQueue(Mathf.Max(0, total - bombers - tanks), bombers, tanks));
             RemainingToSpawn = queue.Count;
             Debug.Log($"[WaveManager] Endless wave {CurrentWave}: {queue.Count} zombies ({bombers} bomber, {tanks} tank)");
 
-            int qi = 0;
-            while (qi < queue.Count)
+            while (queue.Count > 0)
             {
                 // สุ่มเปิด 2-3 ประตู: 2 ประตู -> ประตูละ 5-7 ตัว, 3 ประตู -> ประตูละ 3-5 ตัว
                 int gateCount = Mathf.Min(Random.Range(2, 4), spawnPoints.Length);
@@ -320,13 +346,13 @@ namespace CastleDefense
                     counts[i] = gateCount >= 3 ? Random.Range(3, 6) : Random.Range(5, 8);
                     max = Mathf.Max(max, counts[i]);
                 }
-                for (int k = 0; k < max && qi < queue.Count; k++)
+                for (int k = 0; k < max && queue.Count > 0; k++)
                 {
-                    for (int i = 0; i < gateCount && qi < queue.Count; i++)
-                        if (k < counts[i]) { SpawnZombie(gates[i], queue[qi++]); RemainingToSpawn--; }
+                    for (int i = 0; i < gateCount && queue.Count > 0; i++)
+                        if (k < counts[i]) { SpawnZombie(gates[i], queue.Dequeue()); RemainingToSpawn--; }
                     yield return new WaitForSeconds(spawnInterval);
                 }
-                if (qi < queue.Count) yield return new WaitForSeconds(timeBetweenRounds);
+                if (queue.Count > 0) yield return new WaitForSeconds(timeBetweenRounds);
             }
         }
 
@@ -345,6 +371,23 @@ namespace CastleDefense
                 q.Insert(at, specials[s]);
             }
             return q;
+        }
+
+        /// ปล่อยซอมบี้เพิ่มจากจุดไหนก็ได้บนทางเดิน (เช่น บ้านติดเชื้อในด่าน 4) เดินทางสั้นสุดไปปราสาท นับเป็นซอมบี้ของ wave ปัจจุบัน
+        public bool SpawnExtra(PathNode from, ZombieType type)
+        {
+            if (from == null || castleNode == null) return false;
+            if (Castle.Instance != null && Castle.Instance.IsEnded) return false;
+            if (!pathCache.ContainsKey(from))
+            {
+                var nodes = PathNode.FindPath(from, castleNode);
+                if (nodes.Count == 0) { Debug.LogError($"[WaveManager] หาทางจาก {from.name} ไปปราสาทไม่เจอ"); return false; }
+                var pts = new List<Vector3>();
+                foreach (var n in nodes) pts.Add(n.Position);
+                pathCache[from] = pts;
+            }
+            SpawnZombie(from, type);
+            return true;
         }
 
         void SpawnZombie(PathNode gate, ZombieType type)

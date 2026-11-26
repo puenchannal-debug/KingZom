@@ -8,7 +8,7 @@ namespace CastleDefense.EditorTools
     [InitializeOnLoad]
     static class AutoOpenMainScene
     {
-        const string MainScene = "Assets/Scenes/SampleScene.unity";
+        const string MainScene = "Assets/Scenes/Level5.unity"; // ทุกด่านเล่นบนแมพใหม่
         const string SessionKey = "CastleDefense_AutoOpenedScene";
 
         static AutoOpenMainScene()

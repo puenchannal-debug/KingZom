@@ -9,11 +9,16 @@ namespace CastleDefense
     {
         static readonly List<Vector3> segA = new List<Vector3>();
         static readonly List<Vector3> segB = new List<Vector3>();
+        static readonly List<float> segHalf = new List<float>(); // 0 = ใช้ halfWidth กลาง
+        static bool custom;
         static bool built;
         static float halfWidth = 4f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { segA.Clear(); segB.Clear(); built = false; halfWidth = 4f; }
+        static void ResetStatics() { segA.Clear(); segB.Clear(); segHalf.Clear(); custom = false; built = false; halfWidth = 4f; }
+
+        /// แมพนี้กำหนดความกว้างทางแยกแต่ละช่วงไว้ไหม (ด่าน 5)
+        public static bool HasCustomWidths { get { Build(); return custom; } }
 
         /// ให้คำนวณใหม่ (เรียกตอนโหลดซีนใหม่ / Restart)
         public static void Invalidate() => built = false;
@@ -25,7 +30,7 @@ namespace CastleDefense
         {
             if (built) return;
             built = true;
-            segA.Clear(); segB.Clear();
+            segA.Clear(); segB.Clear(); segHalf.Clear(); custom = false;
             var seen = new HashSet<(PathNode, PathNode)>();
             foreach (var n in Object.FindObjectsByType<PathNode>())
                 foreach (var m in n.neighbors)
@@ -35,6 +40,11 @@ namespace CastleDefense
                     if (seen.Contains((m, n)) || !seen.Add((n, m))) continue;
                     segA.Add(n.Position);
                     segB.Add(m.Position);
+                    float hw = 0f;
+                    if (n.laneHalfWidth > 0f && m.laneHalfWidth > 0f) hw = Mathf.Min(n.laneHalfWidth, m.laneHalfWidth);
+                    else hw = Mathf.Max(n.laneHalfWidth, m.laneHalfWidth);
+                    if (hw > 0f) custom = true;
+                    segHalf.Add(hw);
                 }
             if (ArcherPlacer.Instance != null && ArcherPlacer.Instance.LaneHalfWidth > 0.5f)
                 halfWidth = ArcherPlacer.Instance.LaneHalfWidth;
@@ -49,9 +59,19 @@ namespace CastleDefense
         }
 
         /// ระยะแนวราบจากจุดถึงกึ่งกลางทางเดินที่ใกล้ที่สุด + ทิศของทางเส้นนั้น
-        public static float DistanceToLane(Vector3 p, out Vector3 closest, out Vector3 laneDir)
+        public static float DistanceToLane(Vector3 p, out Vector3 closest, out Vector3 laneDir) => DistanceToLane(p, out closest, out laneDir, out _);
+
+        /// ครึ่งความกว้างของทางช่วงที่ใกล้จุด p ที่สุด
+        public static float HalfWidthAt(Vector3 p)
+        {
+            DistanceToLane(p, out _, out _, out float hw);
+            return hw;
+        }
+
+        public static float DistanceToLane(Vector3 p, out Vector3 closest, out Vector3 laneDir, out float laneHalf)
         {
             Build();
+            laneHalf = halfWidth;
             closest = p; laneDir = Vector3.forward;
             float bestSq = float.MaxValue;
             for (int i = 0; i < segA.Count; i++)
@@ -62,6 +82,7 @@ namespace CastleDefense
                 if (d < bestSq)
                 {
                     bestSq = d; closest = q;
+                    laneHalf = segHalf.Count > i && segHalf[i] > 0f ? segHalf[i] : halfWidth;
                     laneDir = segB[i] - segA[i]; laneDir.y = 0f;
                 }
             }
@@ -74,9 +95,9 @@ namespace CastleDefense
         {
             Build();
             if (segA.Count == 0) return p;
-            float d = DistanceToLane(p, out Vector3 q, out _);
-            if (d <= halfWidth || d < 0.0001f) return p;
-            float k = halfWidth / d;
+            float d = DistanceToLane(p, out Vector3 q, out _, out float hw);
+            if (d <= hw || d < 0.0001f) return p;
+            float k = hw / d;
             return new Vector3(q.x + (p.x - q.x) * k, p.y, q.z + (p.z - q.z) * k);
         }
     }
