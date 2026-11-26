@@ -11,6 +11,8 @@
 
 ## เสร็จแล้ว
 
+| จัดด่านใหม่: ทุกด่านใช้แมพใหม่ (ซีน Level5) / ด่าน 1 ทหาร / ด่าน 2 บาร์แลก Arrow + Archer / ด่าน 3 wave เดิม + ปลดล็อก Frost, Bomber, S Soldier, บาร์แลกครบ / ด่าน 4 = ด่าน 5 เดิม / เอา Endless + ด่านบ้านติดเชื้อออก | ทั้งเกม | `LevelData.cs`, `LoadoutScreen.cs`, `Economy.cs`, `Level4/LevelSceneTag.cs`, `Level5/BarrackSpot.cs`, `Level5/BarracksController.cs`, `Editor/AutoOpenMainScene.cs`, `ProjectSettings/EditorBuildSettings.asset` (Level5 เป็นซีนแรก) | 2026-11-26 (แก้โค้ดแล้ว ปืนเทสเอง) |
+| วงระยะโจมตีตอนเลือกบาร์แลก (ยกขึ้นระดับพื้นทาง + เส้นหนา) | UI | `UnitPanel.cs` | 2026-11-26 (แก้โค้ดแล้ว ปืนเทสเอง) |
 | แผงบาร์แลก: ค่าตอนนี้เลขแดง / หลังอัปเกรดเลขเขียว | UI | `UnitPanel.cs`, `Level5/Barrack.cs` | 2026-11-26 (แก้โค้ดแล้ว ปืนเทสเอง) |
 | แผงบาร์แลก: ข้อความเป็นข้อๆ อ่านง่าย + กันตัวอักษรล้นกรอบ (ย่ออัตโนมัติ) | UI | `UnitPanel.cs`, `Level5/Barrack.cs` | 2026-11-26 (แก้โค้ดแล้ว ปืนเทสเอง) |
 | อัปเกรดบาร์แลกย้ายไปแผงขวาบนแบบเดียวกับนักธนู (คลิกบาร์แลก = เลือก) | ด่าน 5 | `UnitSelection.cs`, `UnitPanel.cs`, `Level5/Barrack.cs`, `Level5/BarracksController.cs` | 2026-11-26 (แก้โค้ดแล้ว ปืนเทสเอง) |

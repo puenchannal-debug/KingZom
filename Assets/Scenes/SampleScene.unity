@@ -705,6 +705,7 @@ MonoBehaviour:
   startGold: 80
   startGoldLevel2: 100
   startGoldLevel5: 150
+  startGoldBarrackIntro: 120
   repairKitPrice: 30
   startingRepairKits: 1
   repairPercent: 1

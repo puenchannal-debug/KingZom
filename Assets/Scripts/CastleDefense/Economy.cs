@@ -16,6 +16,8 @@ namespace CastleDefense
         [Min(0)] public int startGoldLevel2 = 100;
         [Tooltip("เงินเริ่มต้นด่าน 5 (มีบาร์แลกให้สร้าง)")]
         [Min(0)] public int startGoldLevel5 = 150;
+        [Tooltip("เงินเริ่มต้นด่าน 2 (สอนบาร์แลก ต้องพอสร้างบาร์แลก 1 หลัง)")]
+        [Min(0)] public int startGoldBarrackIntro = 120;
 
         [Header("Repair Kit (ซ่อมประตู)")]
         [Min(0)] public int repairKitPrice = 30;
@@ -65,7 +67,9 @@ namespace CastleDefense
 
         void ApplyStartGold()
         {
-            Gold = GameSession.Mode == GameMode.Level5 ? startGoldLevel5 : GameSession.Mode == GameMode.Level3 ? startGoldLevel2 : startGold;
+            // ด่าน 1 = startGold / ด่าน 2 = พอสร้างบาร์แลก / ด่าน 3, 4 = 150
+            var m = GameSession.Mode;
+            Gold = m == GameMode.Level2 ? startGoldBarrackIntro : m == GameMode.Level3 || m == GameMode.Level5 ? startGoldLevel5 : startGold;
             OnChanged?.Invoke();
         }
 

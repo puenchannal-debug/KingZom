@@ -104,9 +104,10 @@ namespace CastleDefense
             go.SetActive(false);
         }
 
-        void SetRing(Vector3 center, float radius)
+        void SetRing(Vector3 center, float radius, float width = 0.15f)
         {
             ring.gameObject.SetActive(true);
+            ring.startWidth = ring.endWidth = width;
             ring.transform.position = center + Vector3.up * 0.1f;
             for (int i = 0; i < ring.positionCount; i++)
             {
@@ -212,7 +213,12 @@ namespace CastleDefense
                     upgradeLabel.text = "MAX LEVEL";
                     upgradeBg.color = DisabledColor;
                 }
-                SetRing(b.transform.position, b.range);
+                // ตัวบาร์แลกตั้งบนพื้นลานซึ่งต่ำกว่าพื้นทางเดิน วงที่ระดับตัวบาร์แลกเลยจมใต้พื้นมองไม่เห็น
+                // -> วาดวงที่ระดับพื้นทางเดิน (ที่ซอมบี้เดิน) และเส้นหนาขึ้น เพราะวงใหญ่
+                Vector3 c = b.transform.position;
+                var wm = WaveManager.Instance;
+                if (wm != null && wm.castleNode != null) c.y = Mathf.Max(c.y, wm.castleNode.Position.y + 0.15f);
+                SetRing(c, b.range, 0.35f);
                 return;
             }
 

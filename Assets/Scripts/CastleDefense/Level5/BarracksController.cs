@@ -324,7 +324,7 @@ namespace CastleDefense
                 wheelBgs[i].color = c;
                 wheelIcons[i].color = can ? Color.white : new Color(1f, 1f, 1f, 0.4f);
                 wheelNames[i].color = can ? Color.white : new Color(1f, 1f, 1f, 0.45f);
-                wheelPrices[i].text = wheelSpot.PriceOf(t) + " G";
+                wheelPrices[i].text = BarrackSpot.IsTypeAllowed(t) ? wheelSpot.PriceOf(t) + " G" : "LOCKED"; // ด่าน 2 ได้แค่ Arrow
                 wheelPrices[i].color = can ? new Color(1f, 1f, 1f, 0.9f) : new Color(1f, 0.55f, 0.5f, 0.8f); // เงินไม่พอ = แดงจาง
                 float sc = can && i == wheelHover ? 1.04f : 1f;
                 wheelBgs[i].rectTransform.localScale = Vector3.one * sc;

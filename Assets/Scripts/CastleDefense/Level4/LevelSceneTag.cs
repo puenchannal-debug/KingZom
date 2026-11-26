@@ -17,7 +17,18 @@ namespace CastleDefense
             string want = GameSession.SceneFor(GameSession.Mode);
             if (!GameSession.SkipLoadoutOnce && want != gameObject.scene.name) GameSession.Mode = mode;
             if (mode == GameMode.Level4 && Level4PanelUI.Instance == null) gameObject.AddComponent<Level4PanelUI>();
-            if (mode == GameMode.Level5 && BarracksController.Instance == null) gameObject.AddComponent<BarracksController>();
+            // แมพใหม่: ด่าน 1 ยังไม่มีบาร์แลก (ซ่อนช่องเหลือง) / ด่าน 2 ขึ้นไปสร้างบาร์แลกได้
+            if (mode == GameMode.Level5)
+            {
+                bool barracks = GameSession.IsNewMapMode(GameSession.Mode) && GameSession.Mode != GameMode.Level1;
+                if (barracks && BarracksController.Instance == null) gameObject.AddComponent<BarracksController>();
+                if (!barracks)
+                    foreach (var s in FindObjectsByType<BarrackSpot>())
+                    {
+                        foreach (var r in s.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+                        var p = s.GetComponent<Pickable>(); if (p != null) p.enabled = false;
+                    }
+            }
         }
     }
 }

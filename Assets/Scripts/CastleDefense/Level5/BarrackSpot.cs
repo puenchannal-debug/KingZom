@@ -49,11 +49,13 @@ namespace CastleDefense
         bool Ended => Castle.Instance != null && Castle.Instance.IsEnded;
         /// สร้างแบบไหนก็ได้สักแบบไหม (ยังว่าง ไม่เกินลิมิต)
         public bool CanBuildAny => !IsBuilt && !LimitReached && !Ended;
-        public bool CanBuild(BarrackType t) => CanBuildAny && Economy.Instance != null && Economy.Instance.CanAfford(PriceOf(t));
+        public bool CanBuild(BarrackType t) => CanBuildAny && IsTypeAllowed(t) && Economy.Instance != null && Economy.Instance.CanAfford(PriceOf(t));
+        /// ด่าน 2 (สอนบาร์แลก) สร้างได้แค่ Arrow / ด่าน 3 ขึ้นไปได้ครบ
+        public static bool IsTypeAllowed(BarrackType t) => GameSession.Mode != GameMode.Level2 || t == BarrackType.Arrow;
 
         public bool Build(BarrackType type)
         {
-            if (!CanBuildAny) return false;
+            if (!CanBuildAny || !IsTypeAllowed(type)) return false;
             if (Economy.Instance == null || !Economy.Instance.TrySpend(PriceOf(type))) { Debug.Log("เงินไม่พอสร้างบาร์แลก"); return false; }
 
             GameObject model;

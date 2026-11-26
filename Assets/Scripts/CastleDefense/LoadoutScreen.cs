@@ -22,14 +22,17 @@ namespace CastleDefense
         public UnitKind[] allowedInIntro = { UnitKind.Soldier };
         [Tooltip("ประเภทที่ยังล็อกใน LEVEL 2 (ด่าน 3 และ Endless ใช้ได้ทุกตัว)")]
         public UnitKind[] lockedInLevel1 = { UnitKind.Bomber, UnitKind.Elite, UnitKind.FrostArcher };
+        [Tooltip("ประเภทที่ใช้ได้ใน LEVEL 2 (สอนบาร์แลก + นักธนู) ด่าน 3 ขึ้นไปใช้ได้ทุกตัว")]
+        public UnitKind[] allowedInLevel2 = { UnitKind.Soldier, UnitKind.Archer };
         // TODO ด่าน 3: ย้าย Soldier II (Elite) ไปปลดล็อกที่ด่าน 3 (ตอนนี้เปิดให้ลองในด่าน 2 ไปก่อน)
 
         /// ใช้ประเภทนี้ในโหมดที่เลือกอยู่ได้ไหม
         public bool IsUnlocked(UnitKind k) =>
             GameSession.Mode == GameMode.Level1 ? Array.IndexOf(allowedInIntro, k) >= 0 :
-            GameSession.Mode == GameMode.Level2 ? Array.IndexOf(lockedInLevel1, k) < 0 : true;
+            GameSession.Mode == GameMode.Level2 ? Array.IndexOf(allowedInLevel2, k) >= 0 : true;
 
-        static readonly GameMode[] Modes = { GameMode.Level1, GameMode.Level2, GameMode.Level3, GameMode.Level4, GameMode.Level5, GameMode.Endless };
+        // ด่าน 1-4 ทุกด่านอยู่บนแมพใหม่ (Level5 = ด่าน 4) / ไม่มี Endless และด่านบ้านติดเชื้อแล้ว
+        static readonly GameMode[] Modes = { GameMode.Level1, GameMode.Level2, GameMode.Level3, GameMode.Level5 };
         static string ModeLabel(GameMode m) => m == GameMode.Endless ? "ENDLESS" : "LEVEL " + GameSession.LevelNumber(m);
 
         public bool IsConfirmed { get; private set; }
