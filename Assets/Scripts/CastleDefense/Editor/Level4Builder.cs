@@ -226,7 +226,7 @@ namespace CastleDefense.EditorTools
             castle.transform.position = n["Castle"].Position;
             wm.castleNode = n["Castle"];
             // ลำดับ: กลาง / ซ้าย / ขวา / extra (ตรงกับ fromMid / fromLeft / fromRight / fromExtra ของ WaveDef)
-            wm.spawnPoints = new[] { n["Spawn_TopMid"], n["Spawn_TopLeft"], n["Spawn_Right"], n["Spawn_BottomLeft"] };
+            wm.lanes = new[] { new ZombieLane("Mid", n["Spawn_TopMid"]), new ZombieLane("Left", n["Spawn_TopLeft"]), new ZombieLane("Right", n["Spawn_Right"]), new ZombieLane("Extra", n["Spawn_BottomLeft"]) };
             wm.level4Waves = WaveManager.DefaultLevel4();
             sm.castleNode = n["Castle"];
             var loopLeft = Nodes(n, Chains[0]);

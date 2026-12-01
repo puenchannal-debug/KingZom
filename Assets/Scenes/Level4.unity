@@ -9047,11 +9047,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad2967a5adf91ec4ba320a2ba842c3a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CastleDefense.WaveManager
-  spawnPoints:
-  - {fileID: 1195360315}
-  - {fileID: 279911950}
-  - {fileID: 1233897294}
-  - {fileID: 1964000805}
+  lanes:
+  - name: Mid
+    nodes:
+    - {fileID: 1195360315}
+  - name: Left
+    nodes:
+    - {fileID: 279911950}
+  - name: Right
+    nodes:
+    - {fileID: 1233897294}
+  - name: Extra
+    nodes:
+    - {fileID: 1964000805}
   castleNode: {fileID: 1789752558}
   zombiePrefab: {fileID: 444208607238214104, guid: 6013a97a25661aa4d9241132c276a184, type: 3}
   bomberZombiePrefab: {fileID: 444208607238214104, guid: 032bd4f7743eda049b135c84329f47bb, type: 3}

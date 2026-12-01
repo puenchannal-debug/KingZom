@@ -56,9 +56,9 @@ namespace CastleDefense
         void Start()
         {
             var wm = WaveManager.Instance;
-            if (wm != null && wm.spawnPoints != null)
-                foreach (var g in wm.spawnPoints)
-                    if (g != null) icons.Add(BuildIcon(g));
+            if (wm != null && wm.lanes != null)
+                foreach (var g in wm.lanes)
+                    if (g != null && g.Gate != null) icons.Add(BuildIcon(g.Gate));
             if (HudBar.Instance == null) BuildCallButton(); // มีปุ่มใต้ WAVE ใน HudBar แล้ว
         }
 

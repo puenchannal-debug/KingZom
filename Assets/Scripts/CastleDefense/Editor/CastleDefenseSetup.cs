@@ -56,7 +56,7 @@ namespace CastleDefense.EditorTools
 
             // ---------- Wave manager ----------
             var wm = Child(root, "WaveManager").AddComponent<WaveManager>();
-            wm.spawnPoints = new[] { n["Spawn_Mid"], n["Spawn_Left"], n["Spawn_Right"] };
+            wm.lanes = new[] { new ZombieLane("Mid", n["Spawn_Mid"]), new ZombieLane("Left", n["Spawn_Left"]), new ZombieLane("Right", n["Spawn_Right"]) };
             wm.castleNode = n["Castle"];
 
             // ---------- Soldier manager (4 เส้นทางเท่านั้น) ----------

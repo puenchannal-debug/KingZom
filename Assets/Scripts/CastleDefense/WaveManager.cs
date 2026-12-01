@@ -6,16 +6,24 @@ namespace CastleDefense
 {
     public enum ZombieType { Normal, Bomber, Tank }
 
-    /// ระบบ Wave
-    /// - Level 1: 5 wave ตาม levelOne รอดครบ = ชนะ
+    /// ระบบ Wave (ผู้จัดการปล่อยซอมบี้)
+    /// - แต่ละด่านมีใบสั่ง WaveDef[] (Array) เช่น ด่าน 1 = introWaves 3 wave
+    /// - ปล่อยครบทุก wave และซอมบี้ตายหมด = ชนะ
     /// - เคลียร์ wave แล้ว (ยังไม่จบด่าน) -> OnWaveCleared -> แผงรางวัลเลือก 1 ใน 2
-    /// - Endless: จำนวนซอมบี้ต่อ wave = baseCount + perWave * n ไม่รู้จบ (ระเบิดเริ่ม wave 3, Tank เริ่ม wave 5)
     /// - ระหว่างนับถอยหลัง: UpcomingGates = ประตูที่ wave ถัดไปจะออก (ไอคอน "!") และกด CallWaveNow เพื่อเริ่มก่อนได้เงินโบนัส
+    ///
+    /// Data Structure ที่ใช้ในไฟล์นี้:
+    ///   Array      lanes (ZombieLane[]), WaveDef[] ของแต่ละด่าน, เส้นทาง Vector3[]   -> จำนวนตายตัว
+    ///   Dictionary pathOf      : จุดเกิด -> ทางเดินไปปราสาท                 -> หาทางจากจุดเกิดได้ทันที
+    ///   Dictionary aliveByWave : เลข wave -> ซอมบี้ที่ยังไม่ตาย              -> นับแยกแต่ละ wave
+    ///   HashSet    fullySpawned: wave ที่ปล่อยครบแล้ว                        -> ไม่ซ้ำ ถาม Contains() ได้ทันที
+    ///   Queue      ลำดับซอมบี้ที่รอปล่อยใน wave                               -> ใครเข้าคิวก่อนได้ออกก่อน
+    ///   List       UpcomingGates : ประตูที่ wave ถัดไปจะออก                  -> จำนวนเปลี่ยนทุก wave
     public class WaveManager : MonoBehaviour
     {
         [Header("Nodes")]
         [Tooltip("จุดเกิด 3 ทาง: กลาง / ซ้าย / ขวา (ตามลำดับนี้)")]
-        public PathNode[] spawnPoints;
+        public ZombieLane[] lanes;
         public PathNode castleNode;
 
         [Header("Zombie")]
@@ -71,20 +79,13 @@ namespace CastleDefense
         [Tooltip("ประตูละไม่เกินกี่ตัวต่อรอบ")]
         [Min(1)] public int groupSize = 4;
 
-        [Header("Endless Formula (15 + 1n)")]
-        public int baseCount = 15;
-        public int perWave = 1;
-
         [Header("Timing (วินาที)")]
         [Tooltip("เวลาเตรียมตัวก่อน wave แรก")]
         public float prepTime = 12f;
-        public float timeBetweenRounds = 6f;   // Endless: ระหว่างรอบเกิดใน wave เดียวกัน
-        public float timeBetweenWaves = 10f;   // (ไม่ใช้แล้ว)
         [Tooltip("ปล่อยซอมบี้ของ wave ครบแล้ว นับถอยหลังกี่วิก่อน wave ถัดไปมา (ซอมบี้เก่ายังไม่ตายก็มา)")]
         public float nextWaveDelay = 40f;
         [Tooltip("ถ้าซอมบี้ตายหมดก่อน เวลาที่เหลือจะลดลงมาไม่เกินเท่านี้")]
         public float clearedWaveDelay = 10f;
-        public float spawnInterval = 0.5f;     // Endless: ระยะห่างตัวต่อตัวในประตูเดียวกัน
 
         [Header("Call Wave Early")]
         [Tooltip("เงินโบนัสต่อวินาทีที่เหลือ ตอนกดเรียก wave ก่อนเวลา")]
@@ -100,10 +101,23 @@ namespace CastleDefense
 
         public GameMode Mode { get; private set; }
         public int CurrentWave { get; private set; }
-        /// จำนวน wave ทั้งหมด (0 = Endless)
-        public int TotalWaves => LevelWaves != null ? LevelWaves.Length : 0;
-        /// wave ของด่านที่เล่นอยู่ (Endless = null)
-        public WaveDef[] LevelWaves => Mode == GameMode.Level1 ? introWaves : Mode == GameMode.Level2 ? levelOne : Mode == GameMode.Level3 ? levelTwoWaves : Mode == GameMode.Level4 ? level4Waves : Mode == GameMode.Level5 ? level5Waves : null;
+        /// จำนวน wave ทั้งหมดของด่านนี้
+        public int TotalWaves => waves.Length;
+        /// ใบสั่ง wave ของด่านที่เล่นอยู่ (โหมด Endless เลิกใช้แล้ว -> ใช้ใบสั่งด่าน 1 แทน)
+        public WaveDef[] waves
+        {
+            get
+            {
+                switch (Mode)
+                {
+                    case GameMode.Level2: return levelOne;
+                    case GameMode.Level3: return levelTwoWaves;
+                    case GameMode.Level4: return level4Waves;
+                    case GameMode.Level5: return level5Waves;
+                    default: return introWaves;
+                }
+            }
+        }
         public int RemainingToSpawn { get; private set; }
         public int AliveCount => Zombie.All.Count;
         public float NextWaveTimer { get; private set; }
@@ -116,7 +130,19 @@ namespace CastleDefense
         /// เคลียร์ wave (ส่งเลข wave ที่เพิ่งผ่าน) ไม่เรียกตอน wave สุดท้ายของด่าน
         public event System.Action<int> OnWaveCleared;
 
-        readonly Dictionary<PathNode, List<Vector3>> pathCache = new Dictionary<PathNode, List<Vector3>>();
+        /// Dictionary: key = จุดเกิด -> value = ตำแหน่งทุกจุดที่ต้องเดินไปปราสาท (Array)
+        /// ตัวอย่าง: pathOf[Spawn_Mid] = [Spawn_Mid, Junction_Mid, CastleGate_Mid, Castle]
+        /// หาครั้งเดียวตอนเริ่มเกม แล้วใช้ซ้ำทุกตัวที่เกิดจากประตูเดียวกัน
+        readonly Dictionary<PathNode, Vector3[]> pathOf = new Dictionary<PathNode, Vector3[]>();
+
+        /// Dictionary: key = เลข wave -> value = ซอมบี้ของ wave นั้นที่ยังไม่ตาย
+        /// ตัวอย่าง: { 1: 2, 2: 6 } = wave 1 เหลือ 2 ตัว, wave 2 เหลือ 6 ตัว (wave ซ้อนกันได้ นับแยก)
+        /// ปล่อย 1 ตัว = +1 / ตาย 1 ตัว = -1
+        readonly Dictionary<int, int> aliveByWave = new Dictionary<int, int>();
+
+        /// HashSet: wave ที่ปล่อยครบแล้ว (เลขไม่ซ้ำ) ยังไม่ประกาศเคลียร์
+        /// wave จะเคลียร์ได้ต้อง "ปล่อยครบแล้ว" และ "เหลือ 0 ตัว" (กันประกาศเคลียร์ตอนยังปล่อยไม่หมด)
+        readonly HashSet<int> fullySpawned = new HashSet<int>();
 
         /// ใช้โควตากระดิ่ง 1 ครั้ง
         public bool TryUseBell()
@@ -187,18 +213,27 @@ namespace CastleDefense
 
         void Start()
         {
-            foreach (var sp in spawnPoints)
-            {
-                var nodes = PathNode.FindPath(sp, castleNode);
-                if (nodes.Count == 0) Debug.LogError($"[WaveManager] หาทางจาก {sp.name} ไปปราสาทไม่เจอ ตรวจ neighbors ของ PathNode");
-                var pts = new List<Vector3>();
-                foreach (var n in nodes) pts.Add(n.Position);
-                pathCache[sp] = pts;
-            }
+            // หาทางเดินของทุกจุดเกิดไว้ก่อน
+            foreach (var lane in lanes) RememberPath(lane.Gate);
             StartCoroutine(WaveLoop());
         }
 
-        public static int ZombiesForWave(int n, int baseCount = 15, int perWave = 1) => baseCount + perWave * n;
+        /// หาทางจากจุด from ไปปราสาท แล้วจดลง pathOf (มีแล้ว = ไม่ต้องหาใหม่)
+        bool RememberPath(PathNode from)
+        {
+            if (pathOf.ContainsKey(from)) return true;
+            List<PathNode> nodes = PathNode.FindPath(from, castleNode);
+            if (nodes.Count == 0)
+            {
+                Debug.LogError($"[WaveManager] หาทางจาก {from.name} ไปปราสาทไม่เจอ ตรวจ neighbors ของ PathNode");
+                return false;
+            }
+            // แปลงจุด (PathNode) -> ตำแหน่ง (Vector3) เก็บเป็น Array ยาวเท่าจำนวนจุด
+            Vector3[] pts = new Vector3[nodes.Count];
+            for (int i = 0; i < nodes.Count; i++) pts[i] = nodes[i].Position;
+            pathOf[from] = pts;
+            return true;
+        }
 
         /// ปุ่ม CALL WAVE: เริ่ม wave ถัดไปทันที ได้เงิน CallBonus
         public void CallWaveNow()
@@ -225,12 +260,12 @@ namespace CastleDefense
                 int wave = CurrentWave;
                 BellUsesLeft = bellUsesPerWave;
 
-                if (LevelWaves != null) yield return RunLevelWave(LevelWaves[wave - 1]);
-                else yield return RunEndlessWave();
-                spawnedWaves.Add(wave);
+                yield return SpawnWave(waves[wave - 1]);
+                fullySpawned.Add(wave);   // จดว่า wave นี้ปล่อยครบแล้ว
+                TryClearWave(wave);       // เผื่อตายหมดตั้งแต่ระหว่างปล่อย
 
                 // wave สุดท้ายของด่าน: รอซอมบี้ตายหมด = ชนะ
-                if (LevelWaves != null && wave >= LevelWaves.Length)
+                if (wave >= waves.Length)
                 {
                     while (AliveCount > 0) yield return null;
                     if (Castle.Instance != null) Castle.Instance.Victory();
@@ -251,22 +286,25 @@ namespace CastleDefense
             }
         }
 
-        // wave ที่ปล่อยครบแล้วแต่ยังไม่ได้ประกาศว่าเคลียร์
-        readonly List<int> spawnedWaves = new List<int>();
-
-        void Update()
+        /// ซอมบี้ของ wave นี้หายไป 1 ตัว (ตาย หรือระเบิดตัวเองใส่ประตู) -> ลด aliveByWave ลง 1 แล้วเช็คว่าเคลียร์ไหม
+        /// ตัวอย่าง: aliveByWave = { 3: 6 } ซอมบี้ wave 3 ตาย 1 ตัว -> { 3: 5 }
+        public void OnZombieDied(int wave)
         {
-            // wave ไหนซอมบี้ของ wave นั้นตายหมดแล้ว -> แจกรางวัล (wave ซ้อนกันก็นับแยก)
-            for (int i = spawnedWaves.Count - 1; i >= 0; i--)
-            {
-                int w = spawnedWaves[i];
-                bool alive = false;
-                foreach (var z in Zombie.All) if (z.Wave == w) { alive = true; break; }
-                if (alive) continue;
-                spawnedWaves.RemoveAt(i);
-                bool lastWave = LevelWaves != null && w >= LevelWaves.Length;
-                if (!lastWave) OnWaveCleared?.Invoke(w);
-            }
+            if (!aliveByWave.TryGetValue(wave, out int n)) return;
+            aliveByWave[wave] = n - 1;
+            TryClearWave(wave);
+        }
+
+        /// wave นี้เคลียร์ได้ไหม: ต้องปล่อยครบแล้ว (อยู่ใน fullySpawned) และเหลือ 0 ตัว
+        /// ผ่านทั้งคู่ -> ลบออกจากทั้งสองกล่อง แล้วประกาศ OnWaveCleared (แผงรางวัลเด้ง) ยกเว้น wave สุดท้าย
+        void TryClearWave(int wave)
+        {
+            if (!fullySpawned.Contains(wave)) return;
+            if (aliveByWave.TryGetValue(wave, out int n) && n > 0) return;
+            fullySpawned.Remove(wave);
+            aliveByWave.Remove(wave);
+            bool lastWave = wave >= waves.Length; // wave สุดท้าย -> ชนะแทน ไม่แจกรางวัล
+            if (!lastWave) OnWaveCleared?.Invoke(wave);
         }
 
         IEnumerator Countdown(float t)
@@ -280,29 +318,27 @@ namespace CastleDefense
         void SetUpcoming(int wave)
         {
             UpcomingGates.Clear();
-            var waves = LevelWaves;
-            if (waves != null && wave >= 1 && wave <= waves.Length) UpcomingGates.AddRange(GatesOf(waves[wave - 1]));
-            else UpcomingGates.AddRange(spawnPoints); // Endless สุ่มทุกรอบ -> เตือนทุกประตู
+            if (wave >= 1 && wave <= waves.Length) UpcomingGates.AddRange(GatesOf(waves[wave - 1]));
         }
 
         List<PathNode> GatesOf(WaveDef def)
         {
             var gates = new List<PathNode>();
-            if (def.fromMid && spawnPoints.Length > 0) gates.Add(spawnPoints[0]);
-            if (def.fromLeft && spawnPoints.Length > 1) gates.Add(spawnPoints[1]);
-            if (def.fromRight && spawnPoints.Length > 2) gates.Add(spawnPoints[2]);
-            if (def.fromExtra && spawnPoints.Length > 3) gates.Add(spawnPoints[3]);
-            if (gates.Count == 0 && spawnPoints.Length > 0) gates.Add(spawnPoints[0]);
+            if (def.fromMid && lanes.Length > 0) gates.Add(lanes[0].Gate);
+            if (def.fromLeft && lanes.Length > 1) gates.Add(lanes[1].Gate);
+            if (def.fromRight && lanes.Length > 2) gates.Add(lanes[2].Gate);
+            if (def.fromExtra && lanes.Length > 3) gates.Add(lanes[3].Gate);
+            if (gates.Count == 0 && lanes.Length > 0) gates.Add(lanes[0].Gate);
             return gates;
         }
 
         // ---------- Level ----------
-        IEnumerator RunLevelWave(WaveDef def)
+        IEnumerator SpawnWave(WaveDef def)
         {
             // Queue (FIFO): ตัวที่อยู่หัวแถวออกก่อน ใช้ Dequeue ดึงทีละตัว
             var queue = new Queue<ZombieType>(BuildQueue(def.normal, def.bombers, def.tanks));
             RemainingToSpawn = queue.Count;
-            Debug.Log($"[WaveManager] Wave {CurrentWave}/{TotalWaves}: {def.normal} normal + {def.bombers} bomber + {def.tanks} tank");
+            Debug.Log($"[WaveManager] Wave {CurrentWave}/{TotalWaves}: {def.normal} normal + {def.bombers} bomber + {def.tanks} tank | zombiesPerLane = [{string.Join(", ", def.zombiesPerLane)}]");
             var gates = GatesOf(def);
 
             while (queue.Count > 0)
@@ -322,43 +358,8 @@ namespace CastleDefense
             }
         }
 
-        // ---------- Endless ----------
-        IEnumerator RunEndlessWave()
-        {
-            int total = ZombiesForWave(CurrentWave, baseCount, perWave);
-            int bombers = CurrentWave >= 3 ? CurrentWave / 3 : 0;
-            int tanks = CurrentWave >= 5 ? CurrentWave / 5 : 0;
-            var queue = new Queue<ZombieType>(BuildQueue(Mathf.Max(0, total - bombers - tanks), bombers, tanks));
-            RemainingToSpawn = queue.Count;
-            Debug.Log($"[WaveManager] Endless wave {CurrentWave}: {queue.Count} zombies ({bombers} bomber, {tanks} tank)");
-
-            while (queue.Count > 0)
-            {
-                // สุ่มเปิด 2-3 ประตู: 2 ประตู -> ประตูละ 5-7 ตัว, 3 ประตู -> ประตูละ 3-5 ตัว
-                int gateCount = Mathf.Min(Random.Range(2, 4), spawnPoints.Length);
-                var gates = new List<PathNode>(spawnPoints);
-                Shuffle(gates);
-                gates.RemoveRange(gateCount, gates.Count - gateCount);
-
-                var counts = new int[gateCount];
-                int max = 0;
-                for (int i = 0; i < gateCount; i++)
-                {
-                    counts[i] = gateCount >= 3 ? Random.Range(3, 6) : Random.Range(5, 8);
-                    max = Mathf.Max(max, counts[i]);
-                }
-                for (int k = 0; k < max && queue.Count > 0; k++)
-                {
-                    for (int i = 0; i < gateCount && queue.Count > 0; i++)
-                        if (k < counts[i]) { SpawnZombie(gates[i], queue.Dequeue()); RemainingToSpawn--; }
-                    yield return new WaitForSeconds(spawnInterval);
-                }
-                if (queue.Count > 0) yield return new WaitForSeconds(timeBetweenRounds);
-            }
-        }
-
         /// ลำดับการเกิด: ซอมบี้ธรรมดาเป็นหลัก แทรกตัวพิเศษให้ห่างกันเท่าๆ กัน
-        /// ตัวอย่าง: ปกติ 14 + ระเบิด 3 + Tank 1 -> ตัวพิเศษ 4 ตัวกระจายอยู่ที่ประมาณตัวที่ 3, 7, 10, 14
+        /// ตัวอย่าง: ปกติ 14 + ระเบิด 3 + Tank 1 -> ตัวพิเศษ 4 ตัวอยู่ลำดับที่ 3, 7, 11, 15 ในคิว
         static List<ZombieType> BuildQueue(int normal, int bombers, int tanks)
         {
             var q = new List<ZombieType>();
@@ -379,14 +380,7 @@ namespace CastleDefense
         {
             if (from == null || castleNode == null) return false;
             if (Castle.Instance != null && Castle.Instance.IsEnded) return false;
-            if (!pathCache.ContainsKey(from))
-            {
-                var nodes = PathNode.FindPath(from, castleNode);
-                if (nodes.Count == 0) { Debug.LogError($"[WaveManager] หาทางจาก {from.name} ไปปราสาทไม่เจอ"); return false; }
-                var pts = new List<Vector3>();
-                foreach (var n in nodes) pts.Add(n.Position);
-                pathCache[from] = pts;
-            }
+            if (!RememberPath(from)) return false;
             SpawnZombie(from, type);
             return true;
         }
@@ -429,24 +423,24 @@ namespace CastleDefense
             h.ResetHP();
             UnitFactory.ApplyScale(z.transform, h, unitScale * size);
 
-            var offsetPath = new List<Vector3>();
-            foreach (var p in pathCache[gate]) offsetPath.Add(p + Vector3.up * unitHeightOffset);
-            z.Wave = CurrentWave;
-            z.Init(offsetPath);
+            // ก๊อปทางของประตูนี้เป็น Array ใหม่ (ยกความสูงขึ้น) ซอมบี้แต่ละตัวได้ทางเป็นของตัวเอง
+            Vector3[] basePath = pathOf[gate];
+            Vector3[] myPath = new Vector3[basePath.Length];
+            for (int i = 0; i < basePath.Length; i++) myPath[i] = basePath[i] + Vector3.up * unitHeightOffset;
+
+            int wave = CurrentWave;
+            z.Wave = wave;
+            z.Init(myPath);
+
+            // นับเพิ่มใน wave นี้ แล้วฝากไว้ว่าตอนตัวนี้ตายให้ลดลงเอง (event)
+            aliveByWave.TryGetValue(wave, out int n); // ยังไม่มี key -> n = 0
+            aliveByWave[wave] = n + 1;
+            z.Health.OnDied += _ => OnZombieDied(wave);
         }
 
         static void Tint(Zombie z, Color c)
         {
             foreach (var r in z.GetComponentsInChildren<Renderer>()) r.material.color = c;
-        }
-
-        static void Shuffle<T>(List<T> list)
-        {
-            for (int i = list.Count - 1; i > 0; i--)
-            {
-                int j = Random.Range(0, i + 1);
-                (list[i], list[j]) = (list[j], list[i]);
-            }
         }
     }
 }

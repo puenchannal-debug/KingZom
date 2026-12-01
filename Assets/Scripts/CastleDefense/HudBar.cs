@@ -295,7 +295,7 @@ namespace CastleDefense
         static void BuyUnit(UnitKind k)
         {
             if (IsArcher(k)) { if (ArcherPlacer.Instance != null) ArcherPlacer.Instance.Buy(k); }
-            else if (SoldierManager.Instance != null) SoldierManager.Instance.Buy(k);
+            else if (SoldierManager.Instance != null) SoldierManager.Instance.BuySoldier(k);
         }
 
         /// จำนวนในคลังที่พร้อมใช้ (ทหารในปราสาท / นักธนูที่ยังไม่ได้วาง)

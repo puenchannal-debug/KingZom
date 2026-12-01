@@ -70,26 +70,48 @@ namespace CastleDefense
         [Tooltip("ขนาดทหาร (0.5 = ครึ่งหนึ่งของ prefab)")]
         [Min(0.05f)] public float unitScale = 0.5f;
 
-        // แยกตามประเภท: ในปราสาท / ข้างนอก
-        readonly Dictionary<UnitKind, List<Soldier>> reserve = new Dictionary<UnitKind, List<Soldier>>();
-        readonly Dictionary<UnitKind, List<Soldier>> deployed = new Dictionary<UnitKind, List<Soldier>>();
-        readonly Dictionary<UnitKind, int> nextId = new Dictionary<UnitKind, int>();
+        // ---------- 2 List: ในปราสาท / ข้างนอก ----------
+        // ทุกประเภท (ทหาร / S Soldier / Bomber) อยู่ใน List เดียวกัน แยกด้วย s.kind ของแต่ละตัว
+        // ตัวอย่าง: reserve = [Soldier_1, Soldier_2, Bomber_1] / deployed = [Soldier_3]
+        //   ส่งทหาร 1 คน -> ย้าย Soldier_1 จาก reserve ไป deployed
+        //   กลับถึงปราสาท -> ย้ายกลับ / ตาย -> ลบออก
+        // (ของเดิมใช้ Dictionary<UnitKind, List<Soldier>> แยก List ต่อประเภท ซึ่งเกินจำเป็น
+        //  เพราะรวมทุกประเภทมีไม่เกินประมาณ 13 ตัว วนนับเอาก็เร็วพอ)
+        readonly List<Soldier> reserve = new List<Soldier>();   // อยู่ในปราสาท (ปิดตัวไว้)
+        readonly List<Soldier> deployed = new List<Soldier>();  // อยู่ข้างนอก
+        // เลขตัวถัดไปของแต่ละประเภท ใช้ตั้งชื่อ Soldier_1, Soldier_2 (Array: ช่อง = ลำดับใน enum UnitKind)
+        readonly int[] nextId = new int[System.Enum.GetValues(typeof(UnitKind)).Length];
         bool startingSpawned;
 
-        List<Soldier> Res(UnitKind k) { if (!reserve.TryGetValue(k, out var l)) reserve[k] = l = new List<Soldier>(); return l; }
-        List<Soldier> Dep(UnitKind k) { if (!deployed.TryGetValue(k, out var l)) deployed[k] = l = new List<Soldier>(); return l; }
+        /// ตัวประเภท k ใน List ที่ให้มา (สร้าง List ใหม่ ไม่แตะ List ต้นฉบับ)
+        static List<Soldier> OfKind(List<Soldier> from, UnitKind k)
+        {
+            var result = new List<Soldier>();
+            foreach (var s in from) if (s.kind == k) result.Add(s);
+            return result;
+        }
+
+        /// นับตัวประเภท k ใน List ที่ให้มา
+        static int CountKind(List<Soldier> from, UnitKind k)
+        {
+            int n = 0;
+            foreach (var s in from) if (s.kind == k) n++;
+            return n;
+        }
 
         /// ทหารปกติ (ใช้กับรายชื่อทหาร)
-        public IReadOnlyList<Soldier> Reserve => Res(UnitKind.Soldier);
-        public IReadOnlyList<Soldier> Deployed => Dep(UnitKind.Soldier);
+        public IReadOnlyList<Soldier> Reserve => OfKind(reserve, UnitKind.Soldier);
+        public IReadOnlyList<Soldier> Deployed => OfKind(deployed, UnitKind.Soldier);
         public int TotalCount => Total(UnitKind.Soldier);
         public int BombersReady => Ready(UnitKind.Bomber);
         public int BomberTotal => Total(UnitKind.Bomber);
 
-        public int Ready(UnitKind k) => Res(k).Count;
-        public IReadOnlyList<Soldier> ReserveOf(UnitKind k) => Res(k);
-        public IReadOnlyList<Soldier> DeployedOf(UnitKind k) => Dep(k);
-        public int Total(UnitKind k) => Res(k).Count + Dep(k).Count;
+        /// ตัวประเภท k ที่พร้อมส่ง (อยู่ในปราสาท)
+        public int Ready(UnitKind k) => CountKind(reserve, k);
+        public IReadOnlyList<Soldier> ReserveOf(UnitKind k) => OfKind(reserve, k);
+        public IReadOnlyList<Soldier> DeployedOf(UnitKind k) => OfKind(deployed, k);
+        /// ตัวประเภท k ทั้งหมด (ในปราสาท + ข้างนอก) ใช้เช็คว่าซื้อเพิ่มได้อีกไหม
+        public int Total(UnitKind k) => CountKind(reserve, k) + CountKind(deployed, k);
 
         public int Max(UnitKind k) => k == UnitKind.Bomber ? bomberLimit : k == UnitKind.Elite ? sSoldierMax : maxSoldiers;
         public int Price(UnitKind k) => k == UnitKind.Bomber ? bomberPriceGold : k == UnitKind.Elite ? eliteCost : soldierPrice;
@@ -123,33 +145,33 @@ namespace CastleDefense
             startingSpawned = true;
             // ไม่ได้เลือกทหารลงด่าน -> ไม่ได้ทหารฟรี
             if (LoadoutScreen.Instance != null && !LoadoutScreen.Instance.Has(UnitKind.Soldier)) return;
-            for (int i = 0; i < startSoldierCount && TotalCount < maxSoldiers; i++) AddUnit(UnitKind.Soldier);
+            for (int i = 0; i < startSoldierCount && TotalCount < maxSoldiers; i++) AddSoldier(UnitKind.Soldier);
         }
 
         bool GameEnded => Castle.Instance != null && Castle.Instance.IsEnded;
 
         // ---------- ซื้อ / ขาย ----------
         /// การ์ดซื้อ (ทหาร / Soldier II / Bomber) -> เข้าปราสาท
-        public bool Buy(UnitKind k)
+        public bool BuySoldier(UnitKind k)
         {
             if (GameEnded) return false;
             if (Total(k) >= Max(k)) { Debug.Log($"{UnitCatalog.Name(k)} เต็มแล้ว"); return false; }
             var eco = Economy.Instance;
             if (eco == null || !eco.TrySpend(Price(k))) { Debug.Log($"เงินไม่พอซื้อ {UnitCatalog.Name(k)}"); return false; }
-            AddUnit(k);
+            AddSoldier(k);
             return true;
         }
 
-        public bool BuySoldier() => Buy(UnitKind.Soldier);
-        public bool BuyBomber() => Buy(UnitKind.Bomber);
+        public bool BuySoldier() => BuySoldier(UnitKind.Soldier);
+        public bool BuyBomber() => BuySoldier(UnitKind.Bomber);
 
-        public bool IsInCastle(Soldier s) => s != null && Res(s.kind).Contains(s);
+        public bool IsInCastle(Soldier s) => s != null && reserve.Contains(s);
 
         /// ขาย (ในปราสาทหรือข้างนอกก็ได้)
         public bool SellSoldier(Soldier s)
         {
             if (s == null || GameEnded) return false;
-            if (!Res(s.kind).Remove(s) && !Dep(s.kind).Remove(s)) return false;
+            if (!reserve.Remove(s) && !deployed.Remove(s)) return false;
             int refund = RefundFor(s);
             Destroy(s.gameObject);
             if (Economy.Instance != null) Economy.Instance.AddGold(refund);
@@ -161,21 +183,27 @@ namespace CastleDefense
         public int HealAll(float amount)
         {
             int n = 0;
-            foreach (var dict in new[] { reserve, deployed })
-                foreach (var list in dict.Values)
-                    foreach (var s in list)
-                    {
-                        if (s == null || s.Health.IsDead || s.Health.CurrentHP >= s.Health.maxHP) continue;
-                        s.Health.Heal(amount);
-                        n++;
-                        if (s.gameObject.activeInHierarchy) CombatVfx.Ring(s.transform.position, 0.3f, 1.6f, 0.5f, 0.2f, new Color(0.3f, 1f, 0.4f));
-                    }
+            n += HealList(reserve, amount);
+            n += HealList(deployed, amount);
             OnChanged?.Invoke();
             return n;
         }
 
+        static int HealList(List<Soldier> list, float amount)
+        {
+            int n = 0;
+            foreach (var s in list)
+            {
+                if (s == null || s.Health.IsDead || s.Health.CurrentHP >= s.Health.maxHP) continue;
+                s.Health.Heal(amount);
+                n++;
+                if (s.gameObject.activeInHierarchy) CombatVfx.Ring(s.transform.position, 0.3f, 1.6f, 0.5f, 0.2f, new Color(0.3f, 1f, 0.4f));
+            }
+            return n;
+        }
+
         /// สร้างตัวใหม่เข้าปราสาท (เลือดเต็ม)
-        Soldier AddUnit(UnitKind kind)
+        Soldier AddSoldier(UnitKind kind)
         {
             Vector3 pos = castleNode.Position + Vector3.up * unitHeightOffset;
             Soldier own = kind == UnitKind.Elite ? elitePrefab : kind == UnitKind.Bomber ? bomberPrefab : null;
@@ -184,8 +212,7 @@ namespace CastleDefense
                                        : UnitFactory.CreateSoldier(pos);
             var h = s.GetComponent<Health>();
             s.kind = kind;
-            int id = nextId.TryGetValue(kind, out int n) ? n : 1;
-            nextId[kind] = id + 1;
+            int id = ++nextId[(int)kind]; // ตัวแรก = 1
             float size = 1f;
             switch (kind)
             {
@@ -211,7 +238,7 @@ namespace CastleDefense
                     break;
             }
             h.ResetHP();
-            Res(kind).Add(s);
+            reserve.Add(s);
             UnitFactory.ApplyScale(s.transform, h, unitScale * size);
             if (s.GetComponent<Pickable>() == null) s.gameObject.AddComponent<Pickable>();
             s.gameObject.SetActive(false);
@@ -254,26 +281,25 @@ namespace CastleDefense
         }
 
         /// ปุ่ม SEND: ส่งทหาร 1 คน (HP มากสุด) ไปตามเส้นทาง routeIndex
-        public void SendSoldier(int routeIndex) => Send(UnitKind.Soldier, routeIndex);
+        public void SendSoldier(int routeIndex) => SendSoldier(UnitKind.Soldier, routeIndex);
 
         /// ลาก Bomber ไปวางบนเส้นทาง routeIndex
-        public bool SendBomber(int routeIndex) => Send(UnitKind.Bomber, routeIndex);
+        public bool SendBomber(int routeIndex) => SendSoldier(UnitKind.Bomber, routeIndex);
 
         /// ส่งตัวประเภท k ที่เลือดมากสุดในปราสาทออกไปเส้นทาง routeIndex
-        public bool Send(UnitKind k, int routeIndex)
+        public bool SendSoldier(UnitKind k, int routeIndex)
         {
             if (GameEnded) return false;
             if (routes == null || routeIndex < 0 || routeIndex >= routes.Length) return false;
-            var from = Res(k);
-            if (from.Count == 0) { Debug.Log($"ไม่มี {UnitCatalog.Name(k)} เหลือในปราสาท"); return false; }
+            Soldier best = BestInCastle(k);
+            if (best == null) { Debug.Log($"ไม่มี {UnitCatalog.Name(k)} เหลือในปราสาท"); return false; }
 
             var path = RoutePath(routeIndex);
             if (path.Count < 2) { Debug.LogError($"Route {routeIndex} ยังไม่ได้ตั้งค่า nodes"); return false; }
 
-            Soldier best = from[0];
-            foreach (var s in from) if (s.Health.CurrentHP > best.Health.CurrentHP) best = s;
-            from.Remove(best);
-            Dep(k).Add(best);
+            // ย้ายจาก List ในปราสาท -> List ข้างนอก แล้วเปิดตัว (OnEnable -> เข้า Soldier.All)
+            reserve.Remove(best);
+            deployed.Add(best);
             best.gameObject.SetActive(true);
             best.Deploy(path);
             OnChanged?.Invoke();
@@ -285,12 +311,10 @@ namespace CastleDefense
         public Soldier SendAlong(UnitKind k, List<Vector3> path, Action<Soldier> onArrive)
         {
             if (GameEnded || path == null || path.Count < 2) return null;
-            var from = Res(k);
-            if (from.Count == 0) return null;
-            Soldier best = from[0];
-            foreach (var s in from) if (s.Health.CurrentHP > best.Health.CurrentHP) best = s;
-            from.Remove(best);
-            Dep(k).Add(best);
+            Soldier best = BestInCastle(k);
+            if (best == null) return null;
+            reserve.Remove(best);
+            deployed.Add(best);
             best.gameObject.SetActive(true);
             best.RouteEndOverride = onArrive;
             best.Deploy(path);
@@ -309,21 +333,33 @@ namespace CastleDefense
             return true;
         }
 
+        /// ตัวประเภท k ในปราสาทที่เลือดมากสุด (ไล่ดูทีละตัว) ไม่มีเลย = null
+        Soldier BestInCastle(UnitKind k)
+        {
+            Soldier best = null;
+            foreach (var s in reserve)
+            {
+                if (s.kind != k) continue;
+                if (best == null || s.Health.CurrentHP > best.Health.CurrentHP) best = s;
+            }
+            return best;
+        }
+
         public void NotifyChanged() => OnChanged?.Invoke();
 
         public void OnSoldierReturned(Soldier s)
         {
-            Dep(s.kind).Remove(s);
-            Res(s.kind).Add(s);
-            s.gameObject.SetActive(false);
+            deployed.Remove(s);
+            reserve.Add(s);
+            s.gameObject.SetActive(false); // ปิดตัว -> OnDisable -> ออกจาก Soldier.All
             OnChanged?.Invoke();
         }
 
         public void OnSoldierDied(Soldier s)
         {
             DeadCount++;
-            Dep(s.kind).Remove(s);
-            Res(s.kind).Remove(s);
+            deployed.Remove(s);
+            reserve.Remove(s);
             OnChanged?.Invoke();
         }
     }

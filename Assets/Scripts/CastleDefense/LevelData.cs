@@ -75,6 +75,21 @@ namespace CastleDefense
         }
     }
 
+    /// 1 เลนของซอมบี้: ชื่อเลน + จุดบนทาง (nodes[0] = จุดเกิด)
+    /// ตัวอย่าง: lanes[0] = { name = "Mid", nodes = [Spawn_Mid] }
+    [Serializable]
+    public class ZombieLane
+    {
+        public string name;
+        public PathNode[] nodes;
+
+        public ZombieLane() { }
+        public ZombieLane(string name, params PathNode[] nodes) { this.name = name; this.nodes = nodes; }
+
+        /// จุดเกิดของเลนนี้ (จุดแรกใน nodes)
+        public PathNode Gate => nodes != null && nodes.Length > 0 ? nodes[0] : null;
+    }
+
     /// ข้อมูล 1 wave ของด่าน
     [Serializable]
     public class WaveDef
@@ -106,5 +121,23 @@ namespace CastleDefense
         }
 
         public int Total => normal + bombers + tanks;
+
+        /// ซอมบี้ที่ออกแต่ละเลน [กลาง, ซ้าย, ขวา] (SpawnWave() แจกวนทีละเลน)
+        /// ตัวอย่าง: 6 ตัว ออกกลาง+ซ้าย -> zombiesPerLane = [3, 3, 0]
+        public int[] zombiesPerLane
+        {
+            get
+            {
+                var used = new List<int>();
+                if (fromMid) used.Add(0);
+                if (fromLeft) used.Add(1);
+                if (fromRight) used.Add(2);
+                if (fromExtra) used.Add(3);
+                if (used.Count == 0) used.Add(0);
+                var per = new int[fromExtra ? 4 : 3];
+                for (int i = 0; i < Total; i++) per[used[i % used.Count]]++;
+                return per;
+            }
+        }
     }
 }

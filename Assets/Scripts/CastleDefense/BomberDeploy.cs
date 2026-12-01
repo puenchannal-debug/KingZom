@@ -73,7 +73,7 @@ namespace CastleDefense
             dragging = false;
             SetVisible(false);
             if (!overUI && hoverRoute >= 0 && SoldierManager.Instance != null)
-                SoldierManager.Instance.Send(Kind, hoverRoute);
+                SoldierManager.Instance.SendSoldier(Kind, hoverRoute);
             hoverRoute = -1;
         }
 

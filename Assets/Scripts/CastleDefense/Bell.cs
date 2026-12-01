@@ -40,6 +40,8 @@ namespace CastleDefense
         public float RingTimeLeft => ringTimer;
 
         float ringTimer;
+        /// ซอมบี้ที่โดนล่อไปแล้วในการกดครั้งนี้ (HashSet: ไม่ซ้ำ และถาม Contains() ได้ทันที)
+        /// กดใหม่ -> Clear() / ระหว่างดัง 3 วินาที ระฆังวนเช็คทุกเฟรม ตัวที่อยู่ใน lured แล้วจะข้าม
         readonly HashSet<Zombie> lured = new HashSet<Zombie>();
         Renderer visual;
         Light ringLight;
@@ -127,12 +129,14 @@ namespace CastleDefense
                 int seg = FindSegment(chain, z.transform.position, segs);
                 if (seg < 0) continue;
 
-                // เส้นทางใหม่: จุดถัดไปในโซน -> ... -> ปลายเส้นล่อ
-                var newPath = new List<Vector3>();
-                for (int i = seg + 1; i < chain.Length; i++)
-                    if (chain[i] != null) newPath.Add(chain[i].Position + Vector3.up * heightOffset);
-                z.Reroute(newPath);
-                lured.Add(z);
+                // เส้นทางใหม่ (Array): จุดถัดไปในโซน -> ... -> ปลายเส้นล่อ
+                // ตัวอย่าง: chain 7 จุด ซอมบี้อยู่ช่วงที่ 0 -> ทางใหม่ = จุด 1..6 (6 จุด)
+                // ไม่ได้แก้ lanes ของด่าน แค่สร้าง Array ใหม่ให้ซอมบี้ตัวนี้ตัวเดียว
+                Vector3[] newPath = new Vector3[chain.Length - (seg + 1)];
+                for (int i = 0; i < newPath.Length; i++)
+                    newPath[i] = chain[seg + 1 + i].Position + Vector3.up * heightOffset;
+                z.Init(newPath);
+                lured.Add(z); // จดไว้ ล่อซ้ำไม่ได้ในการกดครั้งนี้
             }
         }
 

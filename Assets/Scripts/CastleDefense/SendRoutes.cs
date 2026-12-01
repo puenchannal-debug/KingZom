@@ -108,7 +108,7 @@ namespace CastleDefense
         {
             if (!picking) return;
             var sm = SoldierManager.Instance;
-            if (sm != null) sm.Send(kind, route);
+            if (sm != null) sm.SendSoldier(kind, route);
             // ยังอยู่ในโหมดเลือกทาง: กดทางซ้ำ = ส่งเพิ่มทีละตัว (ตัวในปราสาทหมด = ปิดเอง)
             if (sm == null || sm.Ready(kind) == 0) Cancel();
         }

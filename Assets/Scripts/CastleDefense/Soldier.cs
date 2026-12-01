@@ -11,6 +11,8 @@ namespace CastleDefense
     [RequireComponent(typeof(Health))]
     public class Soldier : MonoBehaviour
     {
+        /// ทหารที่อยู่ข้างนอก (ตัวในปราสาทถูกปิดด้วย SetActive(false) จึงไม่อยู่ในนี้)
+        /// List เพราะจำนวนเปลี่ยนตลอด: ส่งออกไป = Add (OnEnable) / กลับปราสาทหรือตาย = Remove (OnDisable)
         public static readonly List<Soldier> All = new List<Soldier>();
 
         [Tooltip("Soldier = ทหาร, Bomber = ระเบิดตัวเองตอนตาย")]
@@ -56,6 +58,8 @@ namespace CastleDefense
 
         public Health Health { get; private set; }
         public bool IsDeployed { get; private set; }
+        /// ซอมบี้ที่กำลังตีอยู่ (null = ไม่ได้ตีใคร) ใช้จัดตำแหน่งรุมล้อมใน Engagement.SlotAround()
+        public Zombie Target { get; private set; }
 
         // ---------- ดัมมี่ (เรียกจากสกิลของ Soldier II) ----------
         /// ดัมมี่: ยืนเฝ้าจุดที่วาง เห็นซอมบี้ในระยะ guardRange (นับจากจุดเฝ้า) ก็ไปตี เสร็จแล้วเดินกลับจุดเดิม
@@ -72,11 +76,10 @@ namespace CastleDefense
         /// ถ้าตั้งไว้: เดินสุดเส้นทางแล้วเรียกอันนี้แทนการกลับเข้าปราสาท (ใช้ครั้งเดียว เช่น เดินเข้าบ้านในด่าน 4)
         public System.Action<Soldier> RouteEndOverride;
 
-        List<Vector3> route;
-        int index;
-        float cooldown;
-        Zombie target;
-        Component engaged;
+        List<Vector3> route; // จุดที่เดินผ่าน (ได้จาก SoldierManager.RoutePath())
+        int index;           // กำลังเดินไปจุดที่เท่าไหร่ใน route
+        float cooldown;      // เหลือกี่วินาทีถึงจะตีได้อีก
+        Zombie target;       // เป้าเดิม (ยึดไว้ ไม่สลับเป้าไปมา)
 
         void Awake()
         {
@@ -95,8 +98,7 @@ namespace CastleDefense
         void OnDisable()
         {
             All.Remove(this);
-            Engagement.Forget(this);
-            engaged = null;
+            Target = null;
             target = null;
         }
 
@@ -126,7 +128,7 @@ namespace CastleDefense
             // เป้าต้องอยู่ในระยะเฝ้า (นับจากจุดเฝ้า) ไม่ไล่ตามไปไกล
             if (target != null && (target.Health.IsDead || FlatDist(target.transform.position, home) > guardRange * 1.25f)) target = null;
             if (target == null) target = Zombie.FindNearest(home, guardRange);
-            Engagement.SetTarget(this, ref engaged, target);
+            Target = target;
             if (target != null) { Fight(target); Separate(); return; }
 
             // ไม่มีซอมบี้ -> เดินกลับจุดเดิม
@@ -146,7 +148,7 @@ namespace CastleDefense
 
             // ซอมบี้ในระยะมองเห็น -> เข้าไปรุมตี
             Zombie z = PickTarget();
-            Engagement.SetTarget(this, ref engaged, z);
+            Target = z;
             if (z != null)
             {
                 Fight(z);
@@ -193,7 +195,7 @@ namespace CastleDefense
             Vector3 toTarget = zp - transform.position; toTarget.y = 0f;
 
             // เดินไปยังตำแหน่งรุมล้อมของตัวเอง (ตัวที่อยู่หลังจะอ้อมไปด้านข้าง)
-            Vector3 slot = Engagement.Slot(this, z, attackRange * 0.8f);
+            Vector3 slot = Engagement.SlotAround(this, z, attackRange * 0.8f);
             Vector3 toSlot = slot - transform.position; toSlot.y = 0f;
             if (toSlot.magnitude > 0.3f && !IsBlockedByDoor(toSlot.normalized))
                 transform.position += toSlot.normalized * Mathf.Min(moveSpeed * Time.deltaTime, toSlot.magnitude);

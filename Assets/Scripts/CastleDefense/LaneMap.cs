@@ -5,6 +5,11 @@ namespace CastleDefense
 {
     /// แนวทางเดินจาก PathNode (ทุกเส้นที่เชื่อมกัน) ใช้กันตัวละครหลุดออกนอกกำแพง
     /// ตัวอย่าง: ซอมบี้ 5 ตัวรุมทหาร ตัวที่อ้อมข้างจะเบียดชิดกำแพง แต่ไม่ทะลุออกไป
+    ///
+    /// เก็บทางเป็น "ช่วงเส้นตรง" 3 List ที่ index ตรงกัน:
+    ///   ช่วงที่ i = เส้นจาก segA[i] ไป segB[i] กว้างครึ่งละ segHalf[i]
+    ///   ตัวอย่าง: segA[0] = Spawn_Mid, segB[0] = Junction_Mid
+    /// ใช้ List เพราะตอนเริ่มยังไม่รู้ว่าแมพมีกี่ช่วง (นับตอน Build)
     public static class LaneMap
     {
         static readonly List<Vector3> segA = new List<Vector3>();
@@ -31,13 +36,13 @@ namespace CastleDefense
             if (built) return;
             built = true;
             segA.Clear(); segB.Clear(); segHalf.Clear(); custom = false;
-            var seen = new HashSet<(PathNode, PathNode)>();
+            // วนทุกจุด แล้ววนทุกเพื่อนบ้านของจุดนั้น -> ได้ทุกช่วงทาง
+            // ช่วง A-B จะถูกใส่ 2 รอบ (จาก A และจาก B) ไม่เป็นไร ผลการหาระยะใกล้สุดเหมือนเดิม
+            // (ของเดิมใช้ HashSet กันซ้ำ ซึ่งไม่จำเป็น)
             foreach (var n in Object.FindObjectsByType<PathNode>())
                 foreach (var m in n.neighbors)
                 {
                     if (m == null) continue;
-                    // เส้นเชื่อมเก็บแค่ครั้งเดียว (n-m กับ m-n คือเส้นเดียวกัน)
-                    if (seen.Contains((m, n)) || !seen.Add((n, m))) continue;
                     segA.Add(n.Position);
                     segB.Add(m.Position);
                     float hw = 0f;

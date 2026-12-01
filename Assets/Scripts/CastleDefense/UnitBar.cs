@@ -229,7 +229,7 @@ namespace CastleDefense
                     break;
                 case UnitKind.Bomber:
                 case UnitKind.Elite:
-                    if (!BomberCardDrag.ClickWasDrag && SoldierManager.Instance != null) SoldierManager.Instance.Buy(kind);
+                    if (!BomberCardDrag.ClickWasDrag && SoldierManager.Instance != null) SoldierManager.Instance.BuySoldier(kind);
                     break;
             }
         }

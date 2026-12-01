@@ -700,6 +700,7 @@ MonoBehaviour:
   startGold: 80
   startGoldLevel2: 100
   startGoldLevel5: 150
+  startGoldBarrackIntro: 120
   repairKitPrice: 30
   startingRepairKits: 1
   repairPercent: 1
@@ -4083,10 +4084,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad2967a5adf91ec4ba320a2ba842c3a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CastleDefense.WaveManager
-  spawnPoints:
-  - {fileID: 1028886626}
-  - {fileID: 1476110650}
-  - {fileID: 421050619}
+  lanes:
+  - name: Mid
+    nodes:
+    - {fileID: 1028886626}
+  - name: Left
+    nodes:
+    - {fileID: 1476110650}
+  - name: Right
+    nodes:
+    - {fileID: 421050619}
   castleNode: {fileID: 1095852292}
   zombiePrefab: {fileID: 444208607238214104, guid: 6013a97a25661aa4d9241132c276a184, type: 3}
   bomberZombiePrefab: {fileID: 444208607238214104, guid: 032bd4f7743eda049b135c84329f47bb, type: 3}
@@ -4319,14 +4326,9 @@ MonoBehaviour:
     spawnInterval: 0.7
     roundDelay: 5
   groupSize: 4
-  baseCount: 15
-  perWave: 2
   prepTime: 12
-  timeBetweenRounds: 30
-  timeBetweenWaves: 10
   nextWaveDelay: 25
   clearedWaveDelay: 10
-  spawnInterval: 0.5
   callBonusPerSecond: 2
   bellUsesPerWave: 2
 --- !u!4 &1550150999

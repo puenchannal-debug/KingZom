@@ -11,6 +11,9 @@ namespace CastleDefense
     [RequireComponent(typeof(Health))]
     public class Zombie : MonoBehaviour
     {
+        /// ซอมบี้ทุกตัวที่ยังอยู่ในฉาก (List เพราะจำนวนเปลี่ยนตลอด: เกิดเพิ่ม / ตายหายไป)
+        /// ตัวอย่าง: ปล่อยเวฟ 1 ครบ 3 ตัว -> All = [Z1, Z2, Z3] / Z2 ตาย -> All = [Z1, Z3]
+        /// ทหาร / ระฆัง / ป้อม วนหาเป้าจาก List นี้ (Zombie.FindNearest())
         public static readonly List<Zombie> All = new List<Zombie>();
 
         // ค่า HP อยู่ในคอมโพเนนต์ Health (Max HP) บน object เดียวกัน
@@ -57,6 +60,8 @@ namespace CastleDefense
         public Health Health { get; private set; }
         /// wave ที่ซอมบี้ตัวนี้เกิด (ใช้นับว่า wave ไหนเคลียร์แล้ว)
         public int Wave { get; set; }
+        /// ทหารที่กำลังตีอยู่ (null = ไม่ได้ตีใคร) ใช้จัดตำแหน่งรุมล้อมใน Engagement.SlotAround()
+        public Soldier Target { get; private set; }
 
         // ---------- Slow (ลูกธนูน้ำแข็ง) ----------
         float slowTimer;
@@ -135,11 +140,10 @@ namespace CastleDefense
             return root;
         }
 
-        List<Vector3> path;
-        int index;
-        float cooldown;
-        Soldier target;
-        Component engaged;
+        Vector3[] path;     // จุดที่ต้องเดินผ่าน (Array: ได้มาครั้งเดียวจาก WaveManager หรือระฆัง ไม่เพิ่มไม่ลด)
+        int index;          // กำลังเดินไปจุดที่เท่าไหร่ใน path (เดินถึงแล้ว index++)
+        float cooldown;     // เหลือกี่วินาทีถึงจะตีได้อีก
+        Soldier lastTarget; // เป้าเดิม (ยึดไว้ ไม่สลับเป้าไปมา)
         bool exploded;
 
         void Awake()
@@ -153,14 +157,14 @@ namespace CastleDefense
             };
         }
 
+        // เปิดตัว = เข้า List / ปิดตัวหรือถูกทำลาย = ออกจาก List
         void OnEnable() => All.Add(this);
 
         void OnDisable()
         {
             All.Remove(this);
-            Engagement.Forget(this);
-            engaged = null;
-            target = null;
+            Target = null;
+            lastTarget = null;
         }
 
         // ทางกว้าง (ด่าน 5): แต่ละตัวเดินเยื้องซ้าย/ขวาของกึ่งกลางทางไม่เท่ากัน ไม่เดินแถวเดียว
@@ -172,7 +176,7 @@ namespace CastleDefense
         Vector3 WalkPoint(int i)
         {
             Vector3 p = path[i];
-            if (i >= path.Count - 1 || !LaneMap.HasCustomWidths) return p; // จุดสุดท้าย (ในปราสาท) ไม่เยื้อง
+            if (i >= path.Length - 1 || !LaneMap.HasCustomWidths) return p; // จุดสุดท้าย (ในปราสาท) ไม่เยื้อง
             if (float.IsNaN(laneBias)) laneBias = Random.Range(-1f, 1f);
             // จุดแรกของเส้นทาง: ใช้ตำแหน่งตอนเริ่มเส้นทาง (ถ้าใช้ตำแหน่งปัจจุบัน ทิศเยื้องจะหมุนตามตัวซอมบี้ แล้วมันจะเดินวนรอบจุดไม่ถึงสักที)
             Vector3 prev = i > 0 ? path[i - 1] : pathStart;
@@ -183,21 +187,16 @@ namespace CastleDefense
             return p + side * laneBias * laneSpread * LaneMap.HalfWidthAt(p);
         }
 
-        public void Init(List<Vector3> worldPath)
+        /// ตั้งเส้นทางเดิน: ตอนเกิด (WaveManager ส่ง lanes มา) และตอนโดนกระดิ่งล่อ (Bell ส่งทางใหม่มาทับ)
+        /// ตัวอย่าง: ทางกลาง = [Spawn_Mid, Junction_Mid, CastleGate_Mid, Castle] -> เดิน index 0, 1, 2, 3
+        public void Init(Vector3[] worldPath)
         {
+            if (worldPath == null || worldPath.Length == 0) return; // ไม่มีทาง = ไม่เปลี่ยน
             path = worldPath;
             index = 0;
             pathStart = transform.position;
         }
 
-        /// เปลี่ยนเส้นทางเดินใหม่ (ใช้กับกระดิ่งล่อ)
-        public void Reroute(List<Vector3> worldPath)
-        {
-            if (worldPath == null || worldPath.Count == 0) return;
-            path = worldPath;
-            index = 0;
-            pathStart = transform.position;
-        }
 
         void Update()
         {
@@ -221,7 +220,7 @@ namespace CastleDefense
 
             // 1) ทหารในระยะ -> อ้อมเข้าไปรุมตี (ซอมบี้ระเบิดไม่สนทหาร)
             Soldier s = explodesOnDoor ? null : PickTarget();
-            Engagement.SetTarget(this, ref engaged, s);
+            Target = s;
             if (s != null)
             {
                 Fight(s);
@@ -229,7 +228,7 @@ namespace CastleDefense
                 return;
             }
 
-            if (index >= path.Count) { ReachCastle(); return; }
+            if (index >= path.Length) { ReachCastle(); return; } // เดินครบทุกจุด = ถึงปราสาท
 
             Vector3 next = WalkPoint(index);
             Vector3 dir = next - transform.position; dir.y = 0f;
@@ -263,13 +262,13 @@ namespace CastleDefense
         /// ยึดเป้าเดิมไว้ถ้ายังอยู่ใกล้ ไม่งั้นหาทหารใกล้สุด
         Soldier PickTarget()
         {
-            if (target != null && target.IsDeployed && !target.Health.IsDead)
+            if (lastTarget != null && lastTarget.IsDeployed && !lastTarget.Health.IsDead)
             {
-                Vector3 d = target.transform.position - transform.position; d.y = 0f;
-                if (d.magnitude <= soldierDetectRange * 1.25f) return target;
+                Vector3 d = lastTarget.transform.position - transform.position; d.y = 0f;
+                if (d.magnitude <= soldierDetectRange * 1.25f) return lastTarget;
             }
-            target = Soldier.FindNearest(transform.position, soldierDetectRange);
-            return target;
+            lastTarget = Soldier.FindNearest(transform.position, soldierDetectRange);
+            return lastTarget;
         }
 
         void Fight(Soldier s)
@@ -278,7 +277,7 @@ namespace CastleDefense
             Vector3 toTarget = sp - transform.position; toTarget.y = 0f;
 
             // อ้อมไปตำแหน่งรุมล้อมของตัวเอง แต่ห้ามเดินทะลุประตูที่ปิดอยู่
-            Vector3 slot = Engagement.Slot(this, s, attackRange * 0.8f);
+            Vector3 slot = Engagement.SlotAround(this, s, attackRange * 0.8f);
             Vector3 toSlot = slot - transform.position; toSlot.y = 0f;
             if (toSlot.magnitude > 0.3f && Door.FindBlocking(transform.position, toSlot.normalized, doorStopDistance) == null)
                 transform.position += toSlot.normalized * Mathf.Min(CurrentSpeed * Time.deltaTime, toSlot.magnitude);
@@ -296,6 +295,8 @@ namespace CastleDefense
         void Explode(Door door)
         {
             exploded = true;
+            // ระเบิดตัวเองไม่ได้ "ตาย" (OnDied ไม่ยิง) -> บอก WaveManager เองว่าเวฟนี้หายไป 1 ตัว
+            if (WaveManager.Instance != null) WaveManager.Instance.OnZombieDied(Wave);
             door.Health.TakeDamage(door.Health.CurrentHP + 1f);
             CombatVfx.Explosion(transform.position);
             Destroy(gameObject); // ระเบิดเอง = ไม่ได้เงิน
