@@ -3,12 +3,9 @@ using UnityEngine;
 
 namespace CastleDefense
 {
-    /// กระดิ่งล่อซอมบี้
-    /// กดแล้วดัง lureDuration วินาที: ซอมบี้ที่อยู่บนทางในโซน (lureChain ช่วงแรก zoneSegments ช่วง)
-    /// จะเปลี่ยนทางเดินไปตาม lureChain จนถึงปลายทาง (ประตูที่กระดิ่งอยู่ -> ปราสาท)
-    /// จำนวนครั้งที่กดได้ต่อ wave ใช้ร่วมกันทุกอัน (ตั้งที่ WaveManager > bellUsesPerWave)
     public class Bell : MonoBehaviour
     {
+        // List: กระดิ่งทุกอันในฉาก
         public static readonly List<Bell> All = new List<Bell>();
 
         [Tooltip("ชื่อที่แสดงบนปุ่ม")]
@@ -16,10 +13,12 @@ namespace CastleDefense
 
         [Header("Lure Path")]
         [Tooltip("ลำดับจุดที่ซอมบี้จะถูกล่อให้เดิน (เริ่มจากไกลสุด -> ประตูกระดิ่ง -> ปราสาท)")]
+        // Array: ทางที่กระดิ่งล่อซอมบี้ไป
         public PathNode[] lureChain;
         [Tooltip("จำนวนช่วงทาง (นับจากต้น lureChain) ที่เป็นโซนล่อ ซอมบี้ในช่วงนี้จะโดนล่อ")]
         [Min(1)] public int zoneSegments = 4;
         [Tooltip("เส้นทางล่อเพิ่ม (เช่น กระดิ่งประตูกลาง: ล่อซอมบี้ที่เดินมาตามเลนกลางด้วย) ว่างไว้ = ถ้ากระดิ่งพาไปประตูกลาง จะใช้เลนกลาง Spawn_Mid ให้อัตโนมัติ")]
+        // Array: ทางล่อเส้นที่ 2
         public PathNode[] extraLureChain;
         [Tooltip("จำนวนช่วงทางของเส้นล่อเพิ่มที่เป็นโซนล่อ")]
         [Min(1)] public int extraZoneSegments = 1;
@@ -40,8 +39,7 @@ namespace CastleDefense
         public float RingTimeLeft => ringTimer;
 
         float ringTimer;
-        /// ซอมบี้ที่โดนล่อไปแล้วในการกดครั้งนี้ (HashSet: ไม่ซ้ำ และถาม Contains() ได้ทันที)
-        /// กดใหม่ -> Clear() / ระหว่างดัง 3 วินาที ระฆังวนเช็คทุกเฟรม ตัวที่อยู่ใน lured แล้วจะข้าม
+        // HashSet: ซอมบี้ที่โดนล่อไปแล้ว จะได้ไม่ล่อซ้ำ
         readonly HashSet<Zombie> lured = new HashSet<Zombie>();
         Renderer visual;
         Light ringLight;
@@ -56,12 +54,10 @@ namespace CastleDefense
             AutoMiddleLane();
         }
 
-        /// กระดิ่งที่พาไปประตูกลาง (CastleGate_Mid) -> ล่อซอมบี้ที่เดินมาตามเลนกลางด้วย
         void AutoMiddleLane()
         {
             if (extraLureChain != null && extraLureChain.Length >= 2) return;
             if (lureChain == null || lureChain.Length < 2) return;
-            // ประตูปลายทาง = จุดก่อนสุดท้ายของเส้นล่อ (ก่อนเข้าปราสาท)
             var gate = lureChain[lureChain.Length - 2];
             bool toMidGate = gate != null && gate.name == "CastleGate_Mid";
             var end = lureChain[lureChain.Length - 1];
@@ -69,10 +65,10 @@ namespace CastleDefense
             PathNode spawnMid = null;
             foreach (var p in FindObjectsByType<PathNode>()) if (p.name == "Spawn_Mid") spawnMid = p;
             if (spawnMid == null) return;
-            var path = PathNode.FindPath(spawnMid, end); // Spawn_Mid -> Junction_Mid -> CastleGate_Mid -> Castle
+            var path = PathNode.FindPath(spawnMid, end);
             if (path.Count < 2) return;
             extraLureChain = path.ToArray();
-            extraZoneSegments = 1; // ช่วง Spawn_Mid -> Junction_Mid (เลนกลางก่อนถึงทางแยก)
+            extraZoneSegments = 1;
         }
 
         void Update()
@@ -81,14 +77,12 @@ namespace CastleDefense
             {
                 ringTimer -= Time.deltaTime;
                 LureZombiesInZone();
-                // แกว่งกระดิ่ง
                 if (visual != null)
                     visual.transform.position = visualBasePos + Vector3.right * Mathf.Sin(Time.time * 30f) * 0.25f;
                 if (ringTimer <= 0f) StopRinging();
             }
         }
 
-        /// เรียกจากปุ่ม UI
         public bool Ring()
         {
             if (IsRinging) return false;
@@ -129,18 +123,14 @@ namespace CastleDefense
                 int seg = FindSegment(chain, z.transform.position, segs);
                 if (seg < 0) continue;
 
-                // เส้นทางใหม่ (Array): จุดถัดไปในโซน -> ... -> ปลายเส้นล่อ
-                // ตัวอย่าง: chain 7 จุด ซอมบี้อยู่ช่วงที่ 0 -> ทางใหม่ = จุด 1..6 (6 จุด)
-                // ไม่ได้แก้ lanes ของด่าน แค่สร้าง Array ใหม่ให้ซอมบี้ตัวนี้ตัวเดียว
                 Vector3[] newPath = new Vector3[chain.Length - (seg + 1)];
                 for (int i = 0; i < newPath.Length; i++)
                     newPath[i] = chain[seg + 1 + i].Position + Vector3.up * heightOffset;
                 z.Init(newPath);
-                lured.Add(z); // จดไว้ ล่อซ้ำไม่ได้ในการกดครั้งนี้
+                lured.Add(z);
             }
         }
 
-        /// อยู่บนช่วงทางไหนของโซน (-1 = ไม่อยู่ในโซน)
         int FindSegment(PathNode[] chain, Vector3 p, int segs)
         {
             int best = -1; float bestDist = laneHalfWidth;
@@ -161,7 +151,6 @@ namespace CastleDefense
             return Vector2.Distance(P, A + ab * t);
         }
 
-        // ตัวแทนกระดิ่ง (ทรงกลมสีทอง + ไฟกะพริบตอนดัง) ถ้ามีโมเดลลูกอยู่แล้วจะไม่สร้าง
         void CreatePlaceholder()
         {
             if (GetComponentInChildren<Renderer>() != null) return;

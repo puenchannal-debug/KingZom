@@ -3,14 +3,10 @@ using UnityEngine;
 
 namespace CastleDefense
 {
-    /// ประตู
-    /// - ปิด: ซอมบี้ต้องตีให้พัง / ทหารต้องรอให้เปิด
-    /// - เปิด หรือ พัง: ทุกคนเดินผ่านได้
-    /// คลิกที่ประตูในฉากเพื่อเปิด/ปิด หรือใช้ไอเทมซ่อม (ชี้เมาส์แล้วมีขอบขาว)
-    /// - พัง: ไม่หายไป แต่เหลือจางๆ (ghostAlpha) ให้ยังเห็นว่าประตูอยู่ตรงไหน
     [RequireComponent(typeof(Health))]
     public class Door : MonoBehaviour
     {
+        // List: ประตูทุกบานในฉาก
         public static readonly List<Door> All = new List<Door>();
 
         [Tooltip("ชื่อที่แสดงใน UI (ว่าง = ใช้ชื่อ object)")]
@@ -36,27 +32,19 @@ namespace CastleDefense
         public Health Health { get; private set; }
         public bool IsBroken => Health.IsDead;
         public bool IsOpen { get; private set; }
-        /// เดินผ่านได้ไหม
         public bool IsPassable => IsBroken || IsOpen;
-        /// กำลังซ่อมอยู่ (กรณีประตูพัง)
         public bool IsRepairing { get; private set; }
         public float RepairTimeLeft { get; private set; }
         public float CooldownLeft { get; private set; }
-        /// ใช้ไอเทมซ่อมได้ไหม
         public bool CanRepair => !IsRepairing && CooldownLeft <= 0f && (IsBroken || Health.Percent < 1f);
-        /// อัปเกรดเป็นประตูเหล็กแล้ว (ถาวรทั้งด่าน พังแล้วซ่อมก็ยังอยู่)
         public bool IsMetal { get; private set; }
-        /// ใช้ Metal Door ได้ไหม: ต้องไม่พัง / ไม่กำลังซ่อม / ยังไม่เคยใส่
         public bool CanApplyMetal => !IsMetal && !IsBroken && !IsRepairing;
         public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
         public Vector3 BlockPosition => blockPoint ? blockPoint.position : meshCenter;
 
-        // ความกว้างของบานประตู (ขวางทางเดิน): ใช้หาจุดบนบานที่ใกล้ตัวละครที่สุด
-        // ทางแมพใหม่กว้าง ซอมบี้เดินเยื้องจากกลางทางได้ไกล ถ้าวัดระยะจากจุดกลางประตูอย่างเดียว ตัวที่เดินชิดขอบจะไม่ถูกขวาง = เดินทะลุ
         Vector3 spanAxis = Vector3.right;
         float halfSpan;
 
-        /// จุดบนบานประตูที่ใกล้ pos ที่สุด (ระดับเดียวกับจุดกลางประตู)
         public Vector3 BlockPointFor(Vector3 pos)
         {
             Vector3 c = BlockPosition;
@@ -70,17 +58,15 @@ namespace CastleDefense
         Vector3 meshCenter;
         Vector3 closedPos;
         float sinkDepth;
-        float openAmount; // 0 = ปิด, 1 = เปิดสุด
+        float openAmount;
 
         void Awake()
         {
             Health = GetComponent<Health>();
-            // เฉพาะโมเดลที่แสดงอยู่ (โมเดลประตูเก่าถูกซ่อนไว้ ใช้ประตูวังใหม่ "PalaceDoor" แทน -> ดู PalaceDoorSwap)
             renderers = System.Array.FindAll(GetComponentsInChildren<Renderer>(), r => r.enabled);
             colliders = GetComponentsInChildren<Collider>();
             Bounds b = MeshBounds(renderers);
             meshCenter = b.center;
-            // แกนยาวของประตู = ด้านที่กว้างกว่าในแนวราบ / ขยายอีกนิดกันหลุดตรงขอบวงกบ
             if (b.size.x >= b.size.z) { spanAxis = Vector3.right; halfSpan = b.size.x * 0.5f + 0.5f; }
             else { spanAxis = Vector3.forward; halfSpan = b.size.z * 0.5f + 0.5f; }
             sinkDepth = b.size.y * openSinkPercent;
@@ -91,7 +77,7 @@ namespace CastleDefense
             for (int i = 0; i < renderers.Length; i++) originalMaterials[i] = renderers[i].sharedMaterials;
             var pick = GetComponent<Pickable>();
             if (pick == null) pick = gameObject.AddComponent<Pickable>();
-            pick.outlineWidth = 0.15f; // ประตูใหญ่ ขอบหนากว่าตัวละคร
+            pick.outlineWidth = 0.15f;
 
             Health.OnDied += _ => SetGhost(true);
             IsOpen = startOpen;
@@ -124,7 +110,6 @@ namespace CastleDefense
             transform.position = closedPos + Vector3.down * sinkDepth * openAmount;
         }
 
-        // ---------- คำสั่งจาก UI ----------
         public void SetOpen(bool open)
         {
             if (IsBroken) return;
@@ -134,9 +119,6 @@ namespace CastleDefense
 
         public void ToggleOpen() => SetOpen(!IsOpen);
 
-        /// ซ่อม (ใช้ผ่าน Economy.UseRepairKit)
-        /// - ประตูเสียหาย: เลือดเพิ่มทันที แล้วเริ่มคูลดาวน์
-        /// - ประตูพัง: ใช้เวลาซ่อม brokenRepairDuration วินาที เสร็จแล้วเริ่มคูลดาวน์
         public bool Repair(float percent = 1f)
         {
             if (!CanRepair) return false;
@@ -155,7 +137,6 @@ namespace CastleDefense
             return true;
         }
 
-        /// ใส่ Metal Door: HP สูงสุด +bonus และ HP ปัจจุบัน +bonus (ใช้ได้ครั้งเดียวต่อบาน)
         public bool ApplyMetal(float bonus)
         {
             if (!CanApplyMetal) return false;
@@ -178,7 +159,6 @@ namespace CastleDefense
             CooldownLeft = repairCooldown;
         }
 
-        /// ประตูพัง = โปร่งใสเหลือ ghostAlpha และเดินทะลุได้ / ซ่อมเสร็จ = กลับเป็นวัสดุเดิม
         void SetGhost(bool ghost)
         {
             var ghostMat = Highlight.Ghost(new Color(0.9f, 0.9f, 0.9f, ghostAlpha));
@@ -196,7 +176,6 @@ namespace CastleDefense
             foreach (var c in colliders) c.enabled = !ghost;
         }
 
-        // กล่องสำหรับคลิก แยกออกจากตัวประตูเพื่อให้คลิกได้แม้ประตูเปิด/พัง
         void CreateClickArea(Bounds b)
         {
             var go = new GameObject($"{name}_ClickArea");
@@ -207,7 +186,6 @@ namespace CastleDefense
             go.AddComponent<DoorClickTarget>().door = this;
         }
 
-        // ใช้กึ่งกลางของ mesh แทน pivot เพราะ pivot ของ Door.fbx ไม่ได้อยู่ที่ตัวประตู
         Bounds MeshBounds(Renderer[] rs)
         {
             if (rs == null || rs.Length == 0) return new Bounds(transform.position, Vector3.one * 2f);
@@ -216,7 +194,6 @@ namespace CastleDefense
             return b;
         }
 
-        /// หาประตูที่ปิดอยู่ (ยังไม่พัง) ซึ่งขวางอยู่ด้านหน้า
         public static Door FindBlocking(Vector3 pos, Vector3 moveDir, float range)
         {
             Door best = null;
@@ -224,11 +201,11 @@ namespace CastleDefense
             foreach (var d in All)
             {
                 if (d.IsPassable) continue;
-                Vector3 to = d.BlockPointFor(pos) - pos; // จุดบนบานที่ใกล้สุด ไม่ใช่จุดกลาง
+                Vector3 to = d.BlockPointFor(pos) - pos;
                 to.y = 0f;
                 float dist = to.magnitude;
                 if (dist > bestDist) continue;
-                if (dist > 0.01f && Vector3.Dot(to / dist, moveDir) < 0.3f) continue; // ไม่ได้อยู่ข้างหน้า
+                if (dist > 0.01f && Vector3.Dot(to / dist, moveDir) < 0.3f) continue;
                 best = d;
                 bestDist = dist;
             }

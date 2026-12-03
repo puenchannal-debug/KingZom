@@ -3,16 +3,10 @@ using UnityEngine;
 
 namespace CastleDefense
 {
-    /// ทหาร: เดินตามเส้นทางวน เจอซอมบี้ในระยะจะเข้าไปตี แล้วเดินต่อจนกลับเข้าปราสาท
-    /// - หลายตัวเจอซอมบี้ตัวเดียวกัน -> กระจายรุมล้อม (หน้า / ซ้าย / ขวา) ไม่ยืนต่อแถว
-    /// - HP ไม่ฟื้นเมื่อกลับเข้าปราสาท และตายแล้วชุบไม่ได้ (ต้องซื้อใหม่)
-    /// - kind = Bomber: ตัวเดียวกันแต่ช้า/ตีเบาครึ่งหนึ่ง (ตั้งจาก SoldierManager) โดนตีตาย -> ระเบิดใส่ซอมบี้รอบตัว
-    /// - ถูกจำกัดให้อยู่ในทางเดิน (LaneMap) ไม่หลุดออกนอกกำแพง
     [RequireComponent(typeof(Health))]
     public class Soldier : MonoBehaviour
     {
-        /// ทหารที่อยู่ข้างนอก (ตัวในปราสาทถูกปิดด้วย SetActive(false) จึงไม่อยู่ในนี้)
-        /// List เพราะจำนวนเปลี่ยนตลอด: ส่งออกไป = Add (OnEnable) / กลับปราสาทหรือตาย = Remove (OnDisable)
+        // List: ทหารทุกตัวในฉาก
         public static readonly List<Soldier> All = new List<Soldier>();
 
         [Tooltip("Soldier = ทหาร, Bomber = ระเบิดตัวเองตอนตาย")]
@@ -20,8 +14,6 @@ namespace CastleDefense
         [Header("Bomber Explosion")]
         [Min(0f)] public float explodeDamage = 120f;
         [Min(0f)] public float explodeRadius = 4f;
-
-        // ค่า HP อยู่ในคอมโพเนนต์ Health (Max HP) บน object เดียวกัน
 
         [Header("Movement")]
         [Tooltip("ความเร็วเดิน (หน่วย/วินาที)")]
@@ -53,33 +45,26 @@ namespace CastleDefense
         [Tooltip("ขนาดวงแดงตอนตี")]
         [Min(0.1f)] public float attackRingRadius = 1.4f;
 
-        /// เวลาระหว่างการตีแต่ละครั้ง (วินาที)
         public float AttackCooldown => 1f / Mathf.Max(0.01f, attackSpeed);
 
         public Health Health { get; private set; }
         public bool IsDeployed { get; private set; }
-        /// ซอมบี้ที่กำลังตีอยู่ (null = ไม่ได้ตีใคร) ใช้จัดตำแหน่งรุมล้อมใน Engagement.SlotAround()
         public Zombie Target { get; private set; }
 
-        // ---------- ดัมมี่ (เรียกจากสกิลของ Soldier II) ----------
-        /// ดัมมี่: ยืนเฝ้าจุดที่วาง เห็นซอมบี้ในระยะ guardRange (นับจากจุดเฝ้า) ก็ไปตี เสร็จแล้วเดินกลับจุดเดิม
         public bool IsDummy { get; private set; }
         public float guardRange = 5f;
         Vector3 home;
 
-        // ---------- สกิลของ Soldier II ----------
-        /// เวลา (Time.time) ที่สกิลพร้อมใช้อีกครั้ง
         public float SkillReadyAt { get; set; }
-        /// ดัมมี่ที่ตัวนี้เรียกออกมา (ใช้สกิลใหม่ = ตัวเก่าหายหมด)
         public readonly List<Soldier> Dummies = new List<Soldier>();
         public bool IsWaitingAtDoor { get; private set; }
-        /// ถ้าตั้งไว้: เดินสุดเส้นทางแล้วเรียกอันนี้แทนการกลับเข้าปราสาท (ใช้ครั้งเดียว เช่น เดินเข้าบ้านในด่าน 4)
         public System.Action<Soldier> RouteEndOverride;
 
-        List<Vector3> route; // จุดที่เดินผ่าน (ได้จาก SoldierManager.RoutePath())
-        int index;           // กำลังเดินไปจุดที่เท่าไหร่ใน route
-        float cooldown;      // เหลือกี่วินาทีถึงจะตีได้อีก
-        Zombie target;       // เป้าเดิม (ยึดไว้ ไม่สลับเป้าไปมา)
+        // List: จุดที่ทหารเดินผ่าน
+        List<Vector3> route;
+        int index;
+        float cooldown;
+        Zombie target;
 
         void Awake()
         {
@@ -111,7 +96,6 @@ namespace CastleDefense
             transform.position = route[0];
         }
 
-        /// ตั้งเป็นดัมมี่เฝ้าจุด pos
         public void GuardAt(Vector3 pos, float range)
         {
             IsDummy = true;
@@ -125,13 +109,11 @@ namespace CastleDefense
 
         void UpdateGuard()
         {
-            // เป้าต้องอยู่ในระยะเฝ้า (นับจากจุดเฝ้า) ไม่ไล่ตามไปไกล
             if (target != null && (target.Health.IsDead || FlatDist(target.transform.position, home) > guardRange * 1.25f)) target = null;
             if (target == null) target = Zombie.FindNearest(home, guardRange);
             Target = target;
             if (target != null) { Fight(target); Separate(); return; }
 
-            // ไม่มีซอมบี้ -> เดินกลับจุดเดิม
             Vector3 dir = home - transform.position; dir.y = 0f;
             float step = moveSpeed * Time.deltaTime;
             if (dir.magnitude > Mathf.Max(step, 0.3f)) { transform.position += dir.normalized * step; Face(home); }
@@ -146,7 +128,6 @@ namespace CastleDefense
             cooldown -= Time.deltaTime;
             if (IsDummy) { UpdateGuard(); return; }
 
-            // ซอมบี้ในระยะมองเห็น -> เข้าไปรุมตี
             Zombie z = PickTarget();
             Target = z;
             if (z != null)
@@ -156,7 +137,6 @@ namespace CastleDefense
                 return;
             }
 
-            // เดินตามเส้นทาง
             if (index >= route.Count)
             {
                 IsDeployed = false;
@@ -167,7 +147,6 @@ namespace CastleDefense
             Vector3 next = route[index];
             Vector3 dir = next - transform.position; dir.y = 0f;
 
-            // ประตูปิดอยู่ข้างหน้า -> ยืนรอจนกว่าจะเปิด
             if (IsBlockedByDoor(dir.normalized)) { IsWaitingAtDoor = true; Separate(); return; }
             IsWaitingAtDoor = false;
 
@@ -177,7 +156,6 @@ namespace CastleDefense
             Separate();
         }
 
-        /// ยึดเป้าเดิมไว้ถ้ายังอยู่ใกล้ (ไม่สลับเป้าไปมา) ไม่งั้นหาตัวใกล้สุด
         Zombie PickTarget()
         {
             if (target != null && !target.Health.IsDead)
@@ -194,7 +172,6 @@ namespace CastleDefense
             Vector3 zp = z.transform.position;
             Vector3 toTarget = zp - transform.position; toTarget.y = 0f;
 
-            // เดินไปยังตำแหน่งรุมล้อมของตัวเอง (ตัวที่อยู่หลังจะอ้อมไปด้านข้าง)
             Vector3 slot = Engagement.SlotAround(this, z, attackRange * 0.8f);
             Vector3 toSlot = slot - transform.position; toSlot.y = 0f;
             if (toSlot.magnitude > 0.3f && !IsBlockedByDoor(toSlot.normalized))
@@ -218,10 +195,9 @@ namespace CastleDefense
                 Vector3 push = UnitSeparation.Push(transform.position, this, separationRadius);
                 transform.position += Vector3.ClampMagnitude(push, 1f) * separationSpeed * Time.deltaTime;
             }
-            transform.position = LaneMap.Clamp(transform.position); // ห้ามหลุดออกนอกกำแพง
+            transform.position = LaneMap.Clamp(transform.position);
         }
 
-        /// Bomber ตาย: ดาเมจซอมบี้ทุกตัวในรัศมี
         void Explode()
         {
             Vector3 p = transform.position;
@@ -232,7 +208,7 @@ namespace CastleDefense
                 Vector3 d = z.transform.position - p; d.y = 0f;
                 if (d.magnitude <= explodeRadius) hit.Add(z);
             }
-            foreach (var z in hit) z.Health.TakeDamage(explodeDamage); // แยก list เพราะซอมบี้ตายแล้วออกจาก All
+            foreach (var z in hit) z.Health.TakeDamage(explodeDamage);
             CombatVfx.Explosion(p);
         }
 

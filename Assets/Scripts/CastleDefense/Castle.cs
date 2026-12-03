@@ -2,8 +2,6 @@ using UnityEngine;
 
 namespace CastleDefense
 {
-    /// ปราสาท: ไม่มี HP — ซอมบี้เดินเข้าถึงปราสาทเมื่อไหร่ = แพ้ทันที
-    /// รอดครบทุก wave ของด่าน = ชนะ (Victory)
     public class Castle : MonoBehaviour
     {
         public static Castle Instance { get; private set; }

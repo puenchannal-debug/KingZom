@@ -3,20 +3,11 @@ using UnityEngine;
 
 namespace CastleDefense
 {
-    /// ซอมบี้: เดินตามเส้นทางไปปราสาท
-    /// ลำดับความสำคัญ: รุมตีทหารที่อยู่ใกล้ > ตีประตูที่ขวาง > เดินต่อ
-    /// ซอมบี้ระเบิด (explodesOnDoor): ไม่สนทหาร เจอประตูที่ปิดอยู่ -> ระเบิดตัวเอง ประตูพังทันที
-    /// Tank: ตั้งค่าเลือด/ความเร็ว/ดาเมจจาก WaveManager ตอนเกิด
-    /// ทุกตัวถูกจำกัดให้อยู่ในทางเดิน (LaneMap) เบียดกันได้แต่ไม่ทะลุกำแพง
     [RequireComponent(typeof(Health))]
     public class Zombie : MonoBehaviour
     {
-        /// ซอมบี้ทุกตัวที่ยังอยู่ในฉาก (List เพราะจำนวนเปลี่ยนตลอด: เกิดเพิ่ม / ตายหายไป)
-        /// ตัวอย่าง: ปล่อยเวฟ 1 ครบ 3 ตัว -> All = [Z1, Z2, Z3] / Z2 ตาย -> All = [Z1, Z3]
-        /// ทหาร / ระฆัง / ป้อม วนหาเป้าจาก List นี้ (Zombie.FindNearest())
+        // List: ซอมบี้ทุกตัวในฉาก
         public static readonly List<Zombie> All = new List<Zombie>();
-
-        // ค่า HP อยู่ในคอมโพเนนต์ Health (Max HP) บน object เดียวกัน
 
         [Header("Movement")]
         [Tooltip("ความเร็วเดิน (หน่วย/วินาที)")]
@@ -54,24 +45,18 @@ namespace CastleDefense
         [Tooltip("ซอมบี้ระเบิด: เจอประตูที่ปิดอยู่แล้วระเบิดตัวเอง ประตูพังทันที (ไม่ได้เงิน)")]
         public bool explodesOnDoor = false;
 
-        /// เวลาระหว่างการตีแต่ละครั้ง (วินาที)
         public float AttackCooldown => 1f / Mathf.Max(0.01f, attackSpeed);
 
         public Health Health { get; private set; }
-        /// wave ที่ซอมบี้ตัวนี้เกิด (ใช้นับว่า wave ไหนเคลียร์แล้ว)
         public int Wave { get; set; }
-        /// ทหารที่กำลังตีอยู่ (null = ไม่ได้ตีใคร) ใช้จัดตำแหน่งรุมล้อมใน Engagement.SlotAround()
         public Soldier Target { get; private set; }
 
-        // ---------- Slow (ลูกธนูน้ำแข็ง) ----------
         float slowTimer;
         float slowFactor = 1f;
         LineRenderer slowRing;
         public bool IsSlowed => slowTimer > 0f;
-        /// ความเร็วเดินตอนนี้ (รวมผลโดนสโลว์)
         public float CurrentSpeed => moveSpeed * (IsSlowed ? slowFactor : 1f);
 
-        /// โดนสโลว์: โดนซ้ำ = รีเซ็ตเวลา ไม่ช้าลงซ้อน (ใช้ค่าที่ช้าที่สุด)
         public void ApplySlow(float factor, float duration)
         {
             slowFactor = IsSlowed ? Mathf.Min(slowFactor, factor) : factor;
@@ -102,12 +87,10 @@ namespace CastleDefense
             return lr;
         }
 
-        // ---------- Stun (ทุ่นระเบิดของบาร์แลก Bomb) ----------
         float stunTimer;
         Transform stunStars;
         public bool IsStunned => stunTimer > 0f;
 
-        /// โดนสตัน: ยืนนิ่ง ไม่เดิน ไม่ตี เป็นเวลา duration วินาที (โดนซ้ำ = ต่อเวลาให้ยาวสุด)
         public void Stun(float duration)
         {
             if (duration <= 0f || Health.IsDead) return;
@@ -116,12 +99,11 @@ namespace CastleDefense
             stunStars.gameObject.SetActive(true);
         }
 
-        // ดาวสีเหลือง 3 ดวงหมุนรอบหัว
         Transform BuildStunStars()
         {
             var root = new GameObject("StunStars").transform;
             root.SetParent(transform, false);
-            float h = UnitFactory.MeasureHeight(gameObject); // ความสูงตัว (หน่วยก่อนคูณ scale) -> ดาวอยู่เหนือหัว
+            float h = UnitFactory.MeasureHeight(gameObject);
             if (h <= 0.01f) h = 2.2f;
             h += 0.6f;
             root.localPosition = Vector3.up * h;
@@ -140,10 +122,11 @@ namespace CastleDefense
             return root;
         }
 
-        Vector3[] path;     // จุดที่ต้องเดินผ่าน (Array: ได้มาครั้งเดียวจาก WaveManager หรือระฆัง ไม่เพิ่มไม่ลด)
-        int index;          // กำลังเดินไปจุดที่เท่าไหร่ใน path (เดินถึงแล้ว index++)
-        float cooldown;     // เหลือกี่วินาทีถึงจะตีได้อีก
-        Soldier lastTarget; // เป้าเดิม (ยึดไว้ ไม่สลับเป้าไปมา)
+        // Array: จุดที่ซอมบี้ต้องเดินผ่าน
+        Vector3[] path;
+        int index;
+        float cooldown;
+        Soldier lastTarget;
         bool exploded;
 
         void Awake()
@@ -157,7 +140,6 @@ namespace CastleDefense
             };
         }
 
-        // เปิดตัว = เข้า List / ปิดตัวหรือถูกทำลาย = ออกจาก List
         void OnEnable() => All.Add(this);
 
         void OnDisable()
@@ -167,7 +149,6 @@ namespace CastleDefense
             lastTarget = null;
         }
 
-        // ทางกว้าง (ด่าน 5): แต่ละตัวเดินเยื้องซ้าย/ขวาของกึ่งกลางทางไม่เท่ากัน ไม่เดินแถวเดียว
         float laneBias = float.NaN;
         Vector3 pathStart;
         [Tooltip("ใช้ความกว้างทางกี่ % ตอนเดินเยื้อง (เฉพาะแมพที่กำหนดความกว้างทางไว้)")]
@@ -176,9 +157,8 @@ namespace CastleDefense
         Vector3 WalkPoint(int i)
         {
             Vector3 p = path[i];
-            if (i >= path.Length - 1 || !LaneMap.HasCustomWidths) return p; // จุดสุดท้าย (ในปราสาท) ไม่เยื้อง
+            if (i >= path.Length - 1 || !LaneMap.HasCustomWidths) return p;
             if (float.IsNaN(laneBias)) laneBias = Random.Range(-1f, 1f);
-            // จุดแรกของเส้นทาง: ใช้ตำแหน่งตอนเริ่มเส้นทาง (ถ้าใช้ตำแหน่งปัจจุบัน ทิศเยื้องจะหมุนตามตัวซอมบี้ แล้วมันจะเดินวนรอบจุดไม่ถึงสักที)
             Vector3 prev = i > 0 ? path[i - 1] : pathStart;
             Vector3 seg = p - prev; seg.y = 0f;
             if (seg.sqrMagnitude < 0.01f) return p;
@@ -187,21 +167,18 @@ namespace CastleDefense
             return p + side * laneBias * laneSpread * LaneMap.HalfWidthAt(p);
         }
 
-        /// ตั้งเส้นทางเดิน: ตอนเกิด (WaveManager ส่ง lanes มา) และตอนโดนกระดิ่งล่อ (Bell ส่งทางใหม่มาทับ)
-        /// ตัวอย่าง: ทางกลาง = [Spawn_Mid, Junction_Mid, CastleGate_Mid, Castle] -> เดิน index 0, 1, 2, 3
         public void Init(Vector3[] worldPath)
         {
-            if (worldPath == null || worldPath.Length == 0) return; // ไม่มีทาง = ไม่เปลี่ยน
+            if (worldPath == null || worldPath.Length == 0) return;
             path = worldPath;
             index = 0;
             pathStart = transform.position;
         }
 
-
         void Update()
         {
             if (Health.IsDead || path == null || exploded) return;
-            if (stunTimer > 0f) // สตันอยู่: ยืนนิ่ง ไม่ทำอะไร
+            if (stunTimer > 0f)
             {
                 stunTimer -= Time.deltaTime;
                 if (stunStars != null)
@@ -218,7 +195,6 @@ namespace CastleDefense
                 if (slowTimer <= 0f && slowRing != null) slowRing.enabled = false;
             }
 
-            // 1) ทหารในระยะ -> อ้อมเข้าไปรุมตี (ซอมบี้ระเบิดไม่สนทหาร)
             Soldier s = explodesOnDoor ? null : PickTarget();
             Target = s;
             if (s != null)
@@ -228,12 +204,11 @@ namespace CastleDefense
                 return;
             }
 
-            if (index >= path.Length) { ReachCastle(); return; } // เดินครบทุกจุด = ถึงปราสาท
+            if (index >= path.Length) { ReachCastle(); return; }
 
             Vector3 next = WalkPoint(index);
             Vector3 dir = next - transform.position; dir.y = 0f;
 
-            // 2) ประตูขวาง -> ตีประตู / ระเบิด
             Door door = Door.FindBlocking(transform.position, dir.normalized, doorStopDistance);
             if (door != null)
             {
@@ -248,18 +223,16 @@ namespace CastleDefense
                     CombatVfx.AttackRing(transform.position, attackRingRadius);
                 }
                 Vector3 toDoor = door.BlockPointFor(transform.position) - transform.position; toDoor.y = 0f;
-                Separate(toDoor.normalized); // ห้ามถูกดันทะลุประตู
+                Separate(toDoor.normalized);
                 return;
             }
 
-            // 3) เดินต่อ
             float step = CurrentSpeed * Time.deltaTime;
             if (dir.magnitude <= Mathf.Max(step, arriveRadius)) index++;
             else { transform.position += dir.normalized * step; Face(next); }
             Separate(Vector3.zero);
         }
 
-        /// ยึดเป้าเดิมไว้ถ้ายังอยู่ใกล้ ไม่งั้นหาทหารใกล้สุด
         Soldier PickTarget()
         {
             if (lastTarget != null && lastTarget.IsDeployed && !lastTarget.Health.IsDead)
@@ -276,7 +249,6 @@ namespace CastleDefense
             Vector3 sp = s.transform.position;
             Vector3 toTarget = sp - transform.position; toTarget.y = 0f;
 
-            // อ้อมไปตำแหน่งรุมล้อมของตัวเอง แต่ห้ามเดินทะลุประตูที่ปิดอยู่
             Vector3 slot = Engagement.SlotAround(this, s, attackRange * 0.8f);
             Vector3 toSlot = slot - transform.position; toSlot.y = 0f;
             if (toSlot.magnitude > 0.3f && Door.FindBlocking(transform.position, toSlot.normalized, doorStopDistance) == null)
@@ -295,14 +267,12 @@ namespace CastleDefense
         void Explode(Door door)
         {
             exploded = true;
-            // ระเบิดตัวเองไม่ได้ "ตาย" (OnDied ไม่ยิง) -> บอก WaveManager เองว่าเวฟนี้หายไป 1 ตัว
             if (WaveManager.Instance != null) WaveManager.Instance.OnZombieDied(Wave);
             door.Health.TakeDamage(door.Health.CurrentHP + 1f);
             CombatVfx.Explosion(transform.position);
-            Destroy(gameObject); // ระเบิดเอง = ไม่ได้เงิน
+            Destroy(gameObject);
         }
 
-        /// ดันออกจากตัวอื่น ถ้ามี blockedDir จะตัดแรงที่ดันไปทางนั้นทิ้ง
         void Separate(Vector3 blockedDir)
         {
             if (separationRadius <= 0f || separationSpeed <= 0f) return;
@@ -313,12 +283,11 @@ namespace CastleDefense
                 if (into > 0f) push -= blockedDir * into;
             }
             transform.position += Vector3.ClampMagnitude(push, 1f) * separationSpeed * Time.deltaTime;
-            transform.position = LaneMap.Clamp(transform.position); // ห้ามหลุดออกนอกกำแพง
+            transform.position = LaneMap.Clamp(transform.position);
         }
 
         void ReachCastle()
         {
-            // ซอมบี้เข้าปราสาท = จบเกม
             if (Castle.Instance != null) Castle.Instance.GameOver();
             Destroy(gameObject);
         }
@@ -330,7 +299,6 @@ namespace CastleDefense
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), turnSpeed * Time.deltaTime);
         }
 
-        /// ซอมบี้ที่ HP เหลือมากที่สุดในระยะ (เท่ากัน = เอาตัวที่ใกล้กว่า)
         public static Zombie FindHighestHp(Vector3 pos, float range)
         {
             Zombie best = null; float bestHp = -1f, bestSq = 0f, rSq = range * range;
